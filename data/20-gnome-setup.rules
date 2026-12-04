@@ -5,22 +5,32 @@
  // Allow the gnome-inital-setup user to do certain actions without
  // being interrupted by password dialogs
 
-polkit.addRule(function(action, subject) {
-    var is_live = false;
+var LIVE_USER = "gnome-initial-setup";
+
+function isLiveSession() {
     try {
         polkit.spawn(["/usr/bin/cat", "/run/gnomeos/is-live"]);
-        is_live = true;
-     } catch (error) {}
+        return true;
+    } catch (error) {
+        return false;
+    }
+}
 
-     if (!(subject.isInGroup('gnome-initial-setup') || is_live))
-         return undefined;
-     if (subject.active == false || subject.local == false)
+polkit.addRule(function(action, subject) {
+    if (action.id != "io.systemd.sysinstall.Run" &&
+        action.id != "io.systemd.sysinstall.ListCandidateDevices" &&
+        action.id != "io.systemd.cryptenroll.enroll" &&
+        action.id != "io.systemd.cryptenroll.list-slots")
         return undefined;
 
-    if (action.id == "io.systemd.sysinstall.Run" ||
-        action.id == "io.systemd.sysinstall.ListCandidateDevices" ||
-        action.id == "io.systemd.cryptenroll.enroll" ||
-        action.id == "io.systemd.cryptenroll.list-slots") {
+    if (subject.active == false || subject.local == false)
+        return undefined;
+
+    // Members of the installer group always get the grant. On a live system
+    // only the live account does; other local users still need to authenticate.
+    if (subject.isInGroup('gnome-initial-setup') ||
+        (subject.user == LIVE_USER && isLiveSession()))
         return polkit.Result.YES;
-    }
+
+    return undefined;
 });
