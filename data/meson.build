@@ -48,6 +48,10 @@ install_data(
   install_dir: get_option('datadir') / 'polkit-1' / 'rules.d',
 )
 
+node = find_program('node', required: false, disabler: true)
+test('Validate polkit rule behaviour', node,
+     args: [files('tests/polkit-rule-test.js'), files('20-gnome-setup.rules')])
+
 configure_file(
     input: 'gnome-setup.service.in',
     output: 'gnome-setup.service',
