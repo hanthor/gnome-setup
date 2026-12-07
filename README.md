@@ -57,6 +57,19 @@ try the installer pages for real.
 `build-aux/org.gnome.Setup.json` is a Flatpak manifest (GNOME `master` runtime
 with the `rust-stable` SDK extension) for development builds.
 
+# Testing
+
+```sh
+meson test -C builddir
+cargo test
+```
+
+`meson test` runs the data validation tests (desktop file, AppStream
+metadata, GSettings schema; see `data/meson.build`). The Rust unit tests
+(disk, locale, keyboard, search filters) run separately with `cargo test` at
+the repo root. Like the first build, the first `cargo test` run needs network
+access for the `gnome-desktop` git dependency.
+
 ## Prototype state
 
 While Setup is a prototype, `src/main.rs` sets `SETUP_OVERRIDE_IN_SESSION`,
@@ -66,6 +79,23 @@ While Setup is a prototype, `src/main.rs` sets `SETUP_OVERRIDE_IN_SESSION`,
 outside therefore has no effect until the debugging overrides are removed.
 
 # Distro Customization
+
+## Pages (`pages.conf`)
+
+The installer flow is driven by `pages.conf` (the shipped default is
+`data/pages.conf`). It defines four modes:
+
+- `initial-setup`: first-boot setup ending in user creation
+- `live-initial-setup`: live-media flow ending in install
+- `installer`: installer-only flow
+- `existing-user`: re-run flow for an existing user
+
+`%initial-setup-start` is a reusable variable shared by the first two modes,
+and `[page:...]` sections tune individual pages: `[page:language]`
+`languages` limits the offered languages and `[page:keyboard]` `layouts`
+limits the offered layouts (both are commented out in the default). While
+Setup is a prototype, `src/window.rs` always runs the `live-initial-setup`
+mode, so other modes take effect only once that default becomes selectable.
 
 Setup tries to customize itself based on the distro and environment available
 around it, including in the following ways.
