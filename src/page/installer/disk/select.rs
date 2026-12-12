@@ -180,7 +180,7 @@ mod imp {
                 #[weak(rename_to = obj)]
                 self.obj(),
                 async move {
-                    if confirm::nondestructive(&obj).await {
+                    if confirm::nondestructive(&obj, &disk).await {
                         obj.go_subpage(InstallPage::new(&disk, false));
                     }
                 }
@@ -192,7 +192,7 @@ mod imp {
                 #[weak(rename_to = obj)]
                 self.obj(),
                 async move {
-                    if confirm::full_wipe(&obj).await {
+                    if confirm::full_wipe(&obj, &disk).await {
                         obj.go_subpage(InstallPage::new(&disk, true));
                     }
                 }
@@ -204,7 +204,7 @@ mod imp {
                 #[weak(rename_to = obj)]
                 self.obj(),
                 async move {
-                    if confirm::insufficient_wipe(&obj).await {
+                    if confirm::insufficient_wipe(&obj, &disk).await {
                         obj.go_subpage(InstallPage::new(&disk, true));
                     }
                 }

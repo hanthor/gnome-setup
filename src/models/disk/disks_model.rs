@@ -78,13 +78,11 @@ mod imp {
                         #[weak(rename_to = this)]
                         self,
                         move |disk| {
-                            let index = this
-                                .disks
-                                .borrow_mut()
-                                .entry(disk.node())
-                                .insert_entry(disk)
-                                .index();
-                            this.obj().items_changed(index as u32, 0, 1)
+                            // A node that is announced again replaces its row in place. Reporting
+                            // that as an insertion makes the list view one row longer than the model.
+                            let (index, replaced) =
+                                this.disks.borrow_mut().insert_full(disk.node(), disk);
+                            this.obj().items_changed(index as u32, replaced.is_some() as u32, 1)
                         }
                     ),
                     glib::clone!(

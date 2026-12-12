@@ -4,6 +4,19 @@ use adw::prelude::*;
 
 use gettextrs::gettext;
 
+use crate::models::disk::Disk;
+
+/// Names the disk the installation will write to, so the confirmation says what it erases.
+fn disk_line(disk: &Disk) -> String {
+    // TRANSLATORS: Label for the disk the installation will write to, shown in a confirmation dialog
+    format!(
+        "<b>{}</b>: {} ({})",
+        gettext("Disk"),
+        glib::markup_escape_text(&disk.display_name()),
+        glib::markup_escape_text(&disk.node()),
+    )
+}
+
 fn base_expected_dialog() -> adw::AlertDialog {
     let dialog = adw::AlertDialog::builder()
         .heading(gettext("Begin Installation?"))
@@ -17,12 +30,12 @@ fn base_expected_dialog() -> adw::AlertDialog {
     dialog
 }
 
-pub async fn nondestructive(parent: &impl IsA<gtk::Widget>) -> bool {
+pub async fn nondestructive(parent: &impl IsA<gtk::Widget>, disk: &Disk) -> bool {
     let dialog = base_expected_dialog();
 
     // TRANSLATORS: This appears in a dialog immediately before performing a nondestructive installation,
     //              in other words either the disk is empty or we won't destroy any data
-    dialog.set_body(&gettext("Once the installation begins, the changes to the selected disk are irreversible. Continue with installation?"));
+    dialog.set_body(&format!("{}\n\n{}", disk_line(disk), gettext("Once the installation begins, the changes to the selected disk are irreversible. Continue with installation?")));
 
     dialog.add_response("confirm", &gettext("Install"));
     dialog.set_response_appearance("confirm", adw::ResponseAppearance::Suggested);
@@ -30,12 +43,12 @@ pub async fn nondestructive(parent: &impl IsA<gtk::Widget>) -> bool {
     dialog.choose_future(parent).await == "confirm"
 }
 
-pub async fn expected_wipe(parent: &impl IsA<gtk::Widget>) -> bool {
+pub async fn expected_wipe(parent: &impl IsA<gtk::Widget>, disk: &Disk) -> bool {
     let dialog = base_expected_dialog();
 
     // TRANSLATORS: This appears in a dialog immediately before wiping the disk and installing the
     //              OS. The user explicitly chose to wipe the disk before this dialog appears.
-    dialog.set_body(&gettext("Once the installation begins, the changes to the selected disk are irreversible. <b>Proceeding will fully erase all software, documents, and data from the disk.</b> Continue with installation?"));
+    dialog.set_body(&format!("{}\n\n{}", disk_line(disk), gettext("Once the installation begins, the changes to the selected disk are irreversible. <b>Proceeding will fully erase all software, documents, and data from the disk.</b> Continue with installation?")));
 
     dialog.add_response("confirm", &gettext("Erase and Install"));
     dialog.set_response_appearance("confirm", adw::ResponseAppearance::Destructive);
@@ -80,24 +93,24 @@ fn base_surprise_dialog() -> adw::AlertDialog {
     dialog
 }
 
-pub async fn insufficient_wipe(parent: &impl IsA<gtk::Widget>) -> bool {
+pub async fn insufficient_wipe(parent: &impl IsA<gtk::Widget>, disk: &Disk) -> bool {
     let dialog = base_surprise_dialog();
     dialog.set_heading(Some(&gettext("Insufficient Free Space")));
     // TRANSLATORS: This appears in a dialog immediately before wiping the disk and installing the
     //              OS if the selected disk has some free space but not enough. The user didn't
     //              actively choose to wipe the disk; this dialog is Setup informing the user that
     //              this is their only option given the current state of the disks
-    dialog.set_body(&gettext("There is not enough free space on the selected disk to install the operating system to. <b>Proceeding will fully erase all software, documents, and data from the disk.</b> Continue with installation?"));
+    dialog.set_body(&format!("{}\n\n{}", disk_line(disk), gettext("There is not enough free space on the selected disk to install the operating system to. <b>Proceeding will fully erase all software, documents, and data from the disk.</b> Continue with installation?")));
     dialog.choose_future(parent).await == "confirm"
 }
 
-pub async fn full_wipe(parent: &impl IsA<gtk::Widget>) -> bool {
+pub async fn full_wipe(parent: &impl IsA<gtk::Widget>, disk: &Disk) -> bool {
     let dialog = base_surprise_dialog();
     dialog.set_heading(Some(&gettext("Disk is Full")));
     // TRANSLATORS: This appears in a dialog immediately before wiping the disk and installing the
     //              OS if the selected disk has no free space. The user didn't actively choose to
     //              wipe the disk; this dialog is Setup informing the user that this is their only
     //              option given the current state of the disks
-    dialog.set_body(&gettext("The selected disk has no free space to install the operating system to. <b>Proceeding will fully erase all software, documents, and data from the disk.</b> Continue with installation?"));
+    dialog.set_body(&format!("{}\n\n{}", disk_line(disk), gettext("The selected disk has no free space to install the operating system to. <b>Proceeding will fully erase all software, documents, and data from the disk.</b> Continue with installation?")));
     dialog.choose_future(parent).await == "confirm"
 }
