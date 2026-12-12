@@ -70,7 +70,7 @@ mod imp {
         async fn install(&self) {
             let disk = self.obj().disk().expect("Every row has a associated disk");
 
-            if !self.free_radio.is_active() && !confirm::expected_wipe(&*self.obj()).await {
+            if !self.free_radio.is_active() && !confirm::expected_wipe(&*self.obj(), &disk).await {
                 return;
             }
             let wipe = !self.free_radio.is_active();
