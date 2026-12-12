@@ -140,7 +140,13 @@ mod imp {
             } else if let Some(model) = model {
                 model
             } else {
-                gettext("Unknown Disk")
+                // Without a model, name the disk after its device node so that
+                // two disks without one can still be told apart.
+                let node = self.obj().node();
+                let name = std::path::Path::new(&node)
+                    .file_name()
+                    .map(|name| name.to_string_lossy().into_owned());
+                name.unwrap_or(node)
             };
 
             // FIXME: the model might already have the total size, this happens on my disk
@@ -159,8 +165,12 @@ mod imp {
         }
 
         fn icon_name(&self) -> String {
-            //todo!()
-            "drive-harddisk-usb-symbolic".into()
+            // Only disks reported as USB-attached get the USB icon.
+            if self.subsystem.get().map(String::as_str) == Some("usb") {
+                "drive-harddisk-usb-symbolic".into()
+            } else {
+                "drive-harddisk-symbolic".into()
+            }
         }
     }
 }
@@ -247,12 +257,22 @@ mod tests {
     }
 
     #[test]
-    fn display_name_falls_back_to_unknown_disk() {
+    fn display_name_falls_back_to_device_name() {
         let disk = disk(None, None, GB);
-        assert_eq!(
-            disk.display_name(),
-            format!("{} {}", gettext("Unknown Disk"), size_str(GB))
-        );
+        assert_eq!(disk.display_name(), format!("test {}", size_str(GB)));
+    }
+
+    #[test]
+    fn icon_is_usb_only_for_usb_subsystem() {
+        let plain = disk(None, None, GB);
+        assert_eq!(plain.icon_name(), "drive-harddisk-symbolic");
+
+        let usb = glib::Object::builder::<Disk>()
+            .property("node", "/dev/sdc")
+            .property("size", GB)
+            .property("subsystem", "usb")
+            .build();
+        assert_eq!(usb.icon_name(), "drive-harddisk-usb-symbolic");
     }
 
     #[test]
