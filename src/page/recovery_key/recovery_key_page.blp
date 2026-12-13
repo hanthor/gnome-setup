@@ -41,19 +41,24 @@ template $SetupRecoveryKeyPage : $SetupBasePage {
                 }
             styles [ "card" ]
           }
+    }
+  };
 
-      Gtk.CheckButton confirm_btn {
-            label: _("I backed up my recovery key");
-      }
+  bottom-child: Gtk.Box {
+    orientation: vertical;
+    spacing: 12;
 
-      Gtk.Button done_btn {
-        label: _("_Done");
-        halign: center;
-        use-underline: true;
-        clicked => $on_done() swapped;
-        sensitive: bind confirm_btn.active;
-        styles [ "pill", "suggested-action" ]
-      }
+    Gtk.CheckButton confirm_btn {
+      label: _("I backed up my recovery key");
+    }
+
+    Gtk.Button done_btn {
+      label: _("_Done");
+      halign: center;
+      use-underline: true;
+      clicked => $on_done() swapped;
+      sensitive: bind confirm_btn.active;
+      styles [ "pill", "suggested-action" ]
     }
   };
 }
