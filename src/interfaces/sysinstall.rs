@@ -1,10 +1,12 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 
+mod free_space;
 mod systemd_sysinstall;
 mod systemd_sysinstall_demo;
 
 use std::fs::File;
 use std::io::{BufRead, BufReader};
+use std::path::Path;
 use std::sync::LazyLock;
 
 use systemd_sysinstall_demo::SysInstallDemo;
@@ -20,6 +22,7 @@ use systemd_sysinstall::{
 };
 
 const SOCKET_PATH: &str = "/run/systemd/io.systemd.SysInstall";
+const SYSFS_BLOCK_DIR: &str = "/sys/class/block";
 
 static KERNEL_IAMGE_PATH: LazyLock<Option<String>> = LazyLock::new(|| {
     let file = match File::open("/etc/os-release") {
@@ -80,7 +83,13 @@ fn is_usb_symlink(symlink: &str) -> bool {
 }
 
 impl Disk {
-    pub fn from_candidate_device(device: CandidateDevice) -> Option<Self> {
+    /// `free` is the largest free region of the device, if known, and `install_size` is the
+    /// least space an installation needs.
+    pub fn from_candidate_device(
+        device: CandidateDevice,
+        free: Option<u64>,
+        install_size: u64,
+    ) -> Option<Self> {
         let CandidateDevice {
             node,
             symlinks,
@@ -106,6 +115,9 @@ impl Disk {
             DeviceFit::EnoughFreeSpace => {
                 if current_size_bytes == Some(0i64) {
                     DiskStatus::Empty
+                } else if free.is_some_and(|free| free < install_size) {
+                    // It only fits because systemd-repart would reuse existing partitions
+                    DiskStatus::InsufficientFreeSpace
                 } else {
                     DiskStatus::DataDetected
                 }
@@ -127,6 +139,10 @@ impl Disk {
                 .property("model", model.as_ref().filter(|s| !s.is_empty()))
                 .property("size", size_bytes.unwrap_or_default())
                 .property("min-disk-size", minimal_size_bytes.unwrap_or_default())
+                .property(
+                    "install-size",
+                    i64::try_from(install_size).unwrap_or_default(),
+                )
                 .property("status", status)
                 .build(),
         )
@@ -138,6 +154,19 @@ pub struct SysInstall {}
 impl SysInstall {
     pub fn new() -> Self {
         Self {}
+    }
+
+    fn disk(device: CandidateDevice) -> Option<Disk> {
+        let block = Path::new(SYSFS_BLOCK_DIR);
+        // The demo devices don't exist, so don't mix them up with the disks of this machine
+        let free = device
+            .node
+            .as_ref()
+            .filter(|_| !crate::is_demo())
+            .and_then(|node| free_space::largest_free_region(node, block));
+        let install_size = free_space::install_size(Path::new(REPART_DEFINITIONS_DIR), block);
+
+        Disk::from_candidate_device(device, free, install_size)
     }
 
     pub async fn candidate_devices(
@@ -174,7 +203,7 @@ impl SysInstall {
             };
 
             let Some(action) = reply.action.as_ref() else {
-                if let Some(disk) = Disk::from_candidate_device(reply) {
+                if let Some(disk) = Self::disk(reply) {
                     add(disk);
                 }
                 continue;
@@ -183,7 +212,7 @@ impl SysInstall {
             match action {
                 BlockDeviceAction::Ready => {}
                 BlockDeviceAction::Add => {
-                    if let Some(disk) = Disk::from_candidate_device(reply) {
+                    if let Some(disk) = Self::disk(reply) {
                         add(disk);
                     }
                 }
@@ -280,15 +309,38 @@ mod tests {
     use super::*;
 
     fn icon_name(node: &str, subsystem: &str, symlinks: &[&str]) -> String {
-        Disk::from_candidate_device(CandidateDevice {
+        let device = CandidateDevice {
             node: Some(node.into()),
             subsystem: Some(subsystem.into()),
             symlinks: Some(symlinks.iter().map(|s| s.to_string()).collect()),
             fit: Some(DeviceFit::EnoughFreeSpace),
             ..Default::default()
-        })
-        .unwrap()
-        .icon_name()
+        };
+        Disk::from_candidate_device(device, None, 0).unwrap().icon_name()
+    }
+
+    fn status(current_size_bytes: i64, free: Option<u64>) -> DiskStatus {
+        let device = CandidateDevice {
+            node: Some("/dev/vda".into()),
+            fit: Some(DeviceFit::EnoughFreeSpace),
+            current_size_bytes: Some(current_size_bytes),
+            ..Default::default()
+        };
+        Disk::from_candidate_device(device, free, 1000).unwrap().status()
+    }
+
+    #[test]
+    fn disk_filled_by_an_earlier_install_has_insufficient_free_space() {
+        // systemd-repart reuses the old partitions, so systemd reports that the installation fits
+        assert_eq!(status(5000, Some(35)), DiskStatus::InsufficientFreeSpace);
+        assert_eq!(status(5000, Some(999)), DiskStatus::InsufficientFreeSpace);
+    }
+
+    #[test]
+    fn disk_with_enough_or_unknown_free_space_offers_the_free_space() {
+        assert_eq!(status(5000, Some(1000)), DiskStatus::DataDetected);
+        assert_eq!(status(5000, None), DiskStatus::DataDetected);
+        assert_eq!(status(0, Some(5000)), DiskStatus::Empty);
     }
 
     #[test]
