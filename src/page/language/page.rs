@@ -170,7 +170,11 @@ mod imp {
             };
 
             // TODO: Change to the default recommended keyboard layout, if known
-            gettextrs::setlocale(gettextrs::LocaleCategory::LcMessages, locale);
+            if gettextrs::setlocale(gettextrs::LocaleCategory::LcMessages, locale.as_str())
+                .is_none()
+            {
+                log::warn!("Can't show Setup in {locale}: the locale is not installed");
+            }
 
             if self.init_locale.get().unwrap() != &crate::locale() {
                 if let Some(window) = self.obj().root().and_downcast::<Window>() {
