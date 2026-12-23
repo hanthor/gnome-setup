@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 
 mod crypt_enroll;
+pub mod input_sources;
 mod localed;
 mod shutdown;
 mod sysinstall;
