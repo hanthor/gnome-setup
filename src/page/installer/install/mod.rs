@@ -203,6 +203,11 @@ mod imp {
             self.obj().set_can_pop(true);
         }
 
+        #[cfg(test)]
+        pub fn retry_wipe(&self) -> bool {
+            self.retry_wipe.get()
+        }
+
         /// The window isn't deletable during the installation, which disables `window.close`
         #[template_callback]
         fn close(&self) {
@@ -339,5 +344,159 @@ mod tests {
         let text = description("", &error(true), false);
         assert!(text.contains("empty passphrase"), "{text}");
         assert!(text.contains("go back"), "{text}");
+    }
+
+    /// Shows an `InstallPage` the way the installer does, on top of another page.
+    ///
+    /// The disk doesn't exist, so the installation fails before it writes anything.
+    fn install_window(wipe: bool) -> (adw::Window, adw::NavigationView) {
+        adw::init().unwrap();
+        BasePage::ensure_type();
+
+        let disk: Disk = glib::Object::builder()
+            .property("node", "/dev/gnome-setup-test")
+            .property("status", DiskStatus::Empty)
+            .build();
+        let nav = adw::NavigationView::new();
+        let window = adw::Window::builder().content(&nav).build();
+        nav.push(&adw::NavigationPage::new(&gtk::Label::new(None), "Disk"));
+        nav.push(&InstallPage::new(&disk, wipe));
+        window.present();
+        (window, nav)
+    }
+
+    fn install_page(nav: &adw::NavigationView) -> InstallPage {
+        nav.visible_page().and_downcast().unwrap()
+    }
+
+    fn wait_until(what: &str, condition: impl Fn() -> bool) {
+        let context = glib::MainContext::default();
+        let start = std::time::Instant::now();
+        while !condition() {
+            assert!(start.elapsed().as_secs() < 5, "Timeout: {what}");
+            if !context.iteration(false) {
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+        }
+    }
+
+    /// All mapped, that is actually shown, widgets of type `T` on `page`.
+    fn shown<T: IsA<gtk::Widget>>(page: &impl IsA<gtk::Widget>) -> Vec<T> {
+        let mut found = Vec::new();
+        let mut child = page.first_child();
+        while let Some(widget) = child {
+            found.extend(shown(&widget));
+            child = widget.next_sibling();
+            if widget.is_mapped() {
+                found.extend(widget.downcast::<T>());
+            }
+        }
+        found
+    }
+
+    fn button(page: &InstallPage, label: &str) -> Option<gtk::Button> {
+        shown::<gtk::Button>(page)
+            .into_iter()
+            .find(|button| button.label().is_some_and(|l| l == label) && button.is_sensitive())
+    }
+
+    fn is_installing(page: &InstallPage) -> bool {
+        shown::<gtk::Spinner>(page).iter().any(|spinner| spinner.is_spinning())
+    }
+
+    fn wait_for_failure(page: &InstallPage) {
+        wait_until("the installation fails", || {
+            button(page, "_Close").is_some()
+        });
+    }
+
+    #[gtk::test]
+    fn a_failure_stops_the_spinner_and_offers_a_way_out() {
+        let (window, nav) = install_window(false);
+        let page = install_page(&nav);
+        wait_until("the installation is shown", || is_installing(&page));
+        assert!(button(&page, "_Close").is_none());
+        assert!(button(&page, "_Retry").is_none());
+        assert!(!page.can_pop());
+
+        wait_for_failure(&page);
+        assert!(!is_installing(&page));
+        assert!(button(&page, "_Retry").is_some());
+        assert!(page.can_pop());
+        let info: adw::StatusPage = shown(&page).remove(0);
+        assert_eq!(info.title(), "Installation Failed");
+        assert!(info.description().unwrap().contains("journalctl"));
+
+        window.destroy();
+    }
+
+    #[gtk::test]
+    fn close_closes_the_window() {
+        let (window, nav) = install_window(false);
+        let page = install_page(&nav);
+        wait_for_failure(&page);
+        // The reason why the button can't use the `window.close` action
+        assert!(!window.is_deletable());
+
+        button(&page, "_Close").unwrap().emit_clicked();
+        wait_until("the window closes", || !window.is_visible());
+    }
+
+    #[gtk::test]
+    fn retry_starts_a_new_installation_in_place() {
+        for wipe in [false, true] {
+            let (window, nav) = install_window(wipe);
+            let failed = install_page(&nav);
+            wait_for_failure(&failed);
+
+            button(&failed, "_Retry").unwrap().emit_clicked();
+            let retried = install_page(&nav);
+            assert_ne!(retried, failed);
+            assert_eq!(retried.disk(), failed.disk());
+            assert_eq!(nav.navigation_stack().n_items(), 2);
+            wait_until("the new installation is shown", || is_installing(&retried));
+
+            // It really runs, so it fails like the first one, and wipes only if that did
+            wait_for_failure(&retried);
+            assert_eq!(retried.imp().retry_wipe(), wipe);
+
+            window.destroy();
+        }
+    }
+
+    #[gtk::test]
+    fn retry_wipes_what_the_failed_installation_wrote() {
+        let (window, nav) = install_window(false);
+        let failed = install_page(&nav);
+        wait_for_failure(&failed);
+
+        let disk = failed.disk().unwrap();
+        failed.imp().show_failure(&disk, false, &error(false));
+        // Going back asks before wiping it again
+        assert_eq!(disk.status(), DiskStatus::DataDetected);
+
+        button(&failed, "_Retry").unwrap().emit_clicked();
+        let retried = install_page(&nav);
+        assert_ne!(retried, failed);
+        wait_for_failure(&retried);
+        assert!(retried.imp().retry_wipe());
+
+        window.destroy();
+    }
+
+    #[gtk::test]
+    fn there_is_no_retry_next_to_data_the_user_keeps() {
+        let (window, nav) = install_window(false);
+        let page = install_page(&nav);
+        wait_for_failure(&page);
+
+        let disk = page.disk().unwrap();
+        disk.set_status(DiskStatus::DataDetected);
+        page.imp().show_failure(&disk, false, &error(false));
+        assert!(button(&page, "_Retry").is_none());
+        assert!(button(&page, "_Close").is_some());
+        assert!(page.can_pop());
+
+        window.destroy();
     }
 }

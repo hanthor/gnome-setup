@@ -23,4 +23,12 @@ polkit.addRule(function(action, subject) {
         action.id == "io.systemd.cryptenroll.list-slots") {
         return polkit.Result.YES;
     }
+
+    // Used to wipe encrypted volumes that a failed installation left behind. This gives access to
+    // whole disks, so don't allow it on installed systems.
+    if (is_live &&
+        (action.id == "org.freedesktop.udisks2.open-device" ||
+         action.id == "org.freedesktop.udisks2.open-device-system")) {
+        return polkit.Result.YES;
+    }
 });

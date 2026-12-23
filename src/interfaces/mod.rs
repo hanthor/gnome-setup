@@ -8,6 +8,7 @@ mod localed;
 mod method_error;
 mod shutdown;
 mod sysinstall;
+mod udisks;
 
 pub use crypt_enroll::CryptEnroll;
 pub use localed::LocaledProxy;

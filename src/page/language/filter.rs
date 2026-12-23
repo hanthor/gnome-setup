@@ -114,32 +114,32 @@ mod tests {
         change.get().expect("set_query should emit `changed`")
     }
 
-    #[test]
+    #[gtk::test]
     fn first_query_is_more_strict() {
         assert_eq!(last_change(&["fr"]), gtk::FilterChange::MoreStrict);
     }
 
-    #[test]
+    #[gtk::test]
     fn extending_the_query_is_more_strict() {
         assert_eq!(last_change(&["fr", "fre"]), gtk::FilterChange::MoreStrict);
     }
 
-    #[test]
+    #[gtk::test]
     fn shortening_the_query_is_less_strict() {
         assert_eq!(last_change(&["fre", "fr"]), gtk::FilterChange::LessStrict);
     }
 
-    #[test]
+    #[gtk::test]
     fn clearing_the_query_is_less_strict() {
         assert_eq!(last_change(&["fre", ""]), gtk::FilterChange::LessStrict);
     }
 
-    #[test]
+    #[gtk::test]
     fn unrelated_query_is_different() {
         assert_eq!(last_change(&["fre", "deu"]), gtk::FilterChange::Different);
     }
 
-    #[test]
+    #[gtk::test]
     fn strictness_follows_query() {
         let filter = LanguageFilter::default();
         assert_eq!(filter.strictness(), gtk::FilterMatch::All);

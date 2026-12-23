@@ -1,22 +1,24 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 
+mod luks;
 mod progress;
 mod systemd_sysinstall;
 mod systemd_sysinstall_demo;
 
 use std::fs::File;
 use std::io::{BufRead, BufReader};
+use std::ops::Range;
 use std::path::Path;
 use std::sync::LazyLock;
 
 use progress::OverallProgress;
 use systemd_sysinstall_demo::SysInstallDemo;
 
-use super::CryptEnroll;
+use super::udisks::open_device;
 use crate::config::REPART_DEFINITIONS_DIR;
 use anyhow::{anyhow, Context};
 use gtk::gio;
-use log::error;
+use log::{error, info};
 use zlink::futures_util::StreamExt;
 
 use crate::models::disk::{Disk, DiskStatus, InstallPhase};
@@ -160,68 +162,25 @@ impl From<zlink::Error> for InstallError {
     }
 }
 
-/// The LUKS2 partitions on `disk`, from sysfs and the udev database below `root`.
-fn luks_partitions(root: &Path, disk: &str) -> std::io::Result<Vec<String>> {
-    let disk = std::fs::canonicalize(disk).unwrap_or_else(|_| disk.into());
-    let sysfs = root.join("sys/class/block").join(disk.file_name().unwrap_or_default());
-
-    let mut partitions = Vec::new();
-    for entry in std::fs::read_dir(sysfs)? {
-        let entry = entry?;
-        if !entry.path().join("partition").exists() {
-            continue;
-        }
-        let dev = std::fs::read_to_string(entry.path().join("dev"))?;
-        let udev = std::fs::read_to_string(root.join("run/udev/data/b".to_owned() + dev.trim()))?;
-        if udev.lines().any(|line| line == "E:ID_FS_TYPE=crypto_LUKS") {
-            partitions.push(format!("/dev/{}", entry.file_name().to_string_lossy()));
-        }
-    }
-    partitions.sort();
-
-    Ok(partitions)
-}
-
-/// Wait until udev has probed the partitions systemd-sysinstall created.
-async fn settle_udev() -> Result<(), glib::Error> {
-    gio::Subprocess::newv(
-        &[
-            "udevadm".as_ref(),
-            "settle".as_ref(),
-            "--timeout=10".as_ref(),
-        ],
-        gio::SubprocessFlags::NONE,
-    )?
-    .wait_future()
-    .await
-}
-
-/// Remove the empty password systemd-sysinstall enrolled from the encrypted partitions on
-/// `node`, other than the ones in `keep`.
-async fn remove_empty_passwords(
+/// Make sure that nothing the failed installation left on `node` unlocks with the empty password
+/// systemd-sysinstall enrolls. `keep` is the space of the partitions that aren't ours to change.
+async fn wipe_encrypted_volumes(
     node: &str,
-    keep: std::io::Result<Vec<String>>,
+    keep: std::io::Result<Vec<Range<u64>>>,
 ) -> anyhow::Result<()> {
-    if crate::is_demo() {
+    let limit = luks::search_limit(Path::new(REPART_DEFINITIONS_DIR))
+        .context("Failed to read the partition definitions")?;
+    let Some(limit) = limit else {
         return Ok(());
-    }
+    };
+    let keep = keep.context("Failed to look for existing partitions")?;
+    let disk = open_device(node).await?;
 
-    let keep = keep.context("Failed to look for existing encrypted partitions")?;
-
-    if let Err(error) = settle_udev().await {
-        error!("Failed to wait for udev: {error}");
-    }
-
-    let mut result = Ok(());
-    for partition in luks_partitions(Path::new("/"), node)? {
-        if keep.contains(&partition) {
-            continue;
-        }
-        if let Err(error) = CryptEnroll::new().remove_empty_password(&partition).await {
-            result = Err(error.context(partition));
-        }
-    }
-    result
+    let wiped = gio::spawn_blocking(move || luks::wipe_headers(&disk, keep, limit))
+        .await
+        .map_err(|_| anyhow!("The search for encrypted volumes panicked"))??;
+    info!("Wiped {wiped} encrypted volumes from {node}");
+    Ok(())
 }
 
 pub struct SysInstall {}
@@ -304,18 +263,18 @@ impl SysInstall {
 
         let node = disk.node();
         // Partitions that survive the installation aren't ours to change
-        let keep = if erase || crate::is_demo() {
+        let keep = if erase {
             Ok(Vec::new())
         } else {
-            luks_partitions(Path::new("/"), &node)
+            luks::partitions(Path::new("/"), &node)
         };
 
         let mut result = Self::run(connection, disk, erase).await;
 
         if let Err(failure) = &mut result {
-            if failure.disk_written {
-                if let Err(error) = remove_empty_passwords(&node, keep).await {
-                    error!("Failed to remove the empty password from {node}: {error:#}");
+            if failure.disk_written && !crate::is_demo() {
+                if let Err(error) = wipe_encrypted_volumes(&node, keep).await {
+                    error!("Failed to wipe the encrypted volumes from {node}: {error:#}");
                     failure.empty_password_left = true;
                 }
             }
@@ -535,29 +494,5 @@ mod tests {
                 "systemd-sysinstall: io.systemd.System (EIO)"
             );
         }
-    }
-
-    #[test]
-    fn luks_partitions_are_found_through_udev() {
-        let root = std::env::temp_dir().join(format!("gnome-setup-luks-{}", std::process::id()));
-        let sysfs = root.join("sys/class/block/setuptest");
-        let udev = root.join("run/udev/data");
-        std::fs::create_dir_all(&udev).unwrap();
-        std::fs::create_dir_all(sysfs.join("queue")).unwrap();
-        for (number, fs_type) in [(1, "vfat"), (2, "crypto_LUKS"), (3, "btrfs")] {
-            let partition = sysfs.join(format!("setuptest{number}"));
-            std::fs::create_dir(&partition).unwrap();
-            std::fs::write(partition.join("partition"), number.to_string()).unwrap();
-            std::fs::write(partition.join("dev"), format!("259:{number}\n")).unwrap();
-            std::fs::write(
-                udev.join(format!("b259:{number}")),
-                format!("I:1\nE:ID_FS_TYPE={fs_type}\n"),
-            )
-            .unwrap();
-        }
-
-        let partitions = luks_partitions(&root, "/dev/setuptest");
-        std::fs::remove_dir_all(&root).unwrap();
-        assert_eq!(partitions.unwrap(), ["/dev/setuptest2"]);
     }
 }
