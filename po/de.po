@@ -633,7 +633,12 @@ msgstr "Passphrase"
 msgid "Confirm Passphrase"
 msgstr "Passphrase bestätigen"
 
-# Used on the bluefin branch only
+#: src/page/recovery_key/mod.rs
+msgid "The encrypted disk may still unlock with an empty passphrase."
+msgstr ""
+"Der verschlüsselte Datenträger lässt sich möglicherweise noch mit einer "
+"leeren Passphrase entsperren."
+
 #: src/page/recovery_key/mod.rs
 msgid "Could not generate a recovery key. Setup cannot continue."
 msgstr ""
@@ -688,7 +693,6 @@ msgstr ""
 "Der Wiederherstellungsschlüssel konnte nicht in dieser Datei gespeichert "
 "werden."
 
-# Used on the bluefin branch only
 #: src/page/recovery_key/mod.rs
 msgid ""
 "The recovery key could not be set up. Keep your backup and do not restart "

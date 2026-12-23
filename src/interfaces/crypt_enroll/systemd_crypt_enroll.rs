@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 use zlink::futures_util::Stream;
-use zlink::{proxy, ReplyError};
+use zlink::proxy;
 
 use crate::interfaces::MethodError;
 
@@ -29,7 +29,7 @@ pub trait CryptEnroll {
     /// Generate a password that can be enrolled as a recovery key.
     async fn make_recovery_key(
         &mut self,
-    ) -> zlink::Result<Result<MakeRecoveryKeyOutput<'_>, CryptEnrollError>>;
+    ) -> zlink::Result<Result<MakeRecoveryKeyOutput<'_>, MethodError>>;
 }
 
 /// Output parameters for the Enroll method.
@@ -74,20 +74,4 @@ pub enum EnrollMechanism {
     Fido2,
     /// A TPM2 device (not enrollable via this interface)
     Tpm2,
-}
-
-/// Errors that can occur in this interface.
-#[derive(Debug, Clone, PartialEq, ReplyError)]
-#[zlink(interface = "io.systemd.CryptEnroll")]
-pub enum CryptEnrollError {
-    /// The volume is managed by another subsystem (e.g. systemd-homed) and may not be enrolled into directly.
-    VolumeUnderForeignManagement,
-    /// A password is required to unlock the volume, but none was provided.
-    PasswordRequired,
-    /// The provided password did not unlock the volume.
-    PasswordIncorrect,
-    /// No matching FIDO2 device was found.
-    FidoDeviceNotFound,
-    /// The FIDO2 token was not interacted with in time.
-    FidoActionTimeout,
 }
