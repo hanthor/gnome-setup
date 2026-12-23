@@ -16,6 +16,9 @@ systemd_dep = dependency('systemd', version: '>= 242', required: false)
 systemd_userunitdir = systemd_dep.get_variable(pkgconfig: 'systemduserunitdir',
                                                pkgconfig_define: ['prefix', prefix],
                                                default_value: prefix / 'lib' / 'systemd' / 'user')
+systemd_systemunitdir = systemd_dep.get_variable(pkgconfig: 'systemdsystemunitdir',
+                                                 pkgconfig_define: ['prefix', prefix],
+                                                 default_value: prefix / 'lib' / 'systemd' / 'system')
 
 subdir('data')
 subdir('src')
