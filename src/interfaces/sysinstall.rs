@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 
+mod progress;
 mod systemd_sysinstall;
 mod systemd_sysinstall_demo;
 
@@ -8,6 +9,7 @@ use std::io::{BufRead, BufReader};
 use std::path::Path;
 use std::sync::LazyLock;
 
+use progress::OverallProgress;
 use systemd_sysinstall_demo::SysInstallDemo;
 
 use super::CryptEnroll;
@@ -332,6 +334,7 @@ impl SysInstall {
         // The disk still has the state of the last attempt when retrying
         disk.set_install_progress(0);
         disk.set_install_phase(InstallPhase::WarmUp);
+        let mut overall = OverallProgress::new(Path::new(REPART_DEFINITIONS_DIR));
 
         let mut stream = connection
             .run_with_progress(
@@ -354,8 +357,9 @@ impl SysInstall {
                     disk_written |= !matches!(phase, InstallPhase::None | InstallPhase::WarmUp);
                     disk.set_install_phase(phase);
                     // Only update the progress if sysinstall reported progress
-                    if let Some(progress) = progress.progress {
-                        disk.set_install_progress(progress);
+                    if let Some(percent) = progress.progress {
+                        let percent = overall.update(progress.object.as_deref(), percent);
+                        disk.set_install_progress(percent);
                     }
                     continue;
                 }
