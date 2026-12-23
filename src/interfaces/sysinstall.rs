@@ -167,14 +167,16 @@ impl From<zlink::Error> for InstallError {
 async fn wipe_encrypted_volumes(
     node: &str,
     keep: std::io::Result<Vec<Range<u64>>>,
+    definitions: &str,
+    open: impl AsyncFnOnce(&str) -> anyhow::Result<File>,
 ) -> anyhow::Result<()> {
-    let limit = luks::search_limit(Path::new(REPART_DEFINITIONS_DIR))
+    let limit = luks::search_limit(Path::new(definitions))
         .context("Failed to read the partition definitions")?;
     let Some(limit) = limit else {
         return Ok(());
     };
     let keep = keep.context("Failed to look for existing partitions")?;
-    let disk = open_device(node).await?;
+    let disk = open(node).await?;
 
     let wiped = gio::spawn_blocking(move || luks::wipe_headers(&disk, keep, limit))
         .await
@@ -249,31 +251,50 @@ impl SysInstall {
     }
 
     pub async fn install(&self, disk: &Disk, erase: bool) -> Result<(), InstallError> {
-        let mut demo_server = if crate::is_demo() {
-            Some(SysInstallDemo::run().await)
-        } else {
-            None
-        };
+        if crate::is_demo() {
+            // There is no real disk to clean up
+            let mut demo_server = SysInstallDemo::run().await;
+            let connection = demo_server.connection();
+            return Self::run(connection, disk, erase, REPART_DEFINITIONS_DIR).await;
+        }
 
-        let connection = if let Some(ref mut demo_server) = demo_server {
-            demo_server.connection()
-        } else {
-            &mut zlink::unix::connect(SOCKET_PATH).await?
-        };
+        Self::run_and_clean_up(
+            &mut zlink::unix::connect(SOCKET_PATH).await?,
+            disk,
+            erase,
+            REPART_DEFINITIONS_DIR,
+            Path::new("/"),
+            open_device,
+        )
+        .await
+    }
 
+    /// Install to `disk`, and don't leave an encrypted volume that unlocks with the empty password
+    /// behind if that fails.
+    ///
+    /// `root` is where sysfs is mounted below, and `open` opens the node of the disk for writing.
+    async fn run_and_clean_up(
+        connection: &mut zlink::unix::Connection,
+        disk: &Disk,
+        erase: bool,
+        definitions: &str,
+        root: &Path,
+        open: impl AsyncFnOnce(&str) -> anyhow::Result<File>,
+    ) -> Result<(), InstallError> {
         let node = disk.node();
         // Partitions that survive the installation aren't ours to change
         let keep = if erase {
             Ok(Vec::new())
         } else {
-            luks::partitions(Path::new("/"), &node)
+            luks::partitions(root, &node)
         };
 
-        let mut result = Self::run(connection, disk, erase).await;
+        let mut result = Self::run(connection, disk, erase, definitions).await;
 
         if let Err(failure) = &mut result {
-            if failure.disk_written && !crate::is_demo() {
-                if let Err(error) = wipe_encrypted_volumes(&node, keep).await {
+            if failure.disk_written {
+                let wiped = wipe_encrypted_volumes(&node, keep, definitions, open).await;
+                if let Err(error) = wiped {
                     error!("Failed to wipe the encrypted volumes from {node}: {error:#}");
                     failure.empty_password_left = true;
                 }
@@ -287,18 +308,20 @@ impl SysInstall {
         connection: &mut zlink::unix::Connection,
         disk: &Disk,
         erase: bool,
+        definitions: &str,
     ) -> Result<(), InstallError> {
         let node = disk.node();
         let mut disk_written = false;
         // The disk still has the state of the last attempt when retrying
         disk.set_install_progress(0);
         disk.set_install_phase(InstallPhase::WarmUp);
-        let mut overall = OverallProgress::new(Path::new(REPART_DEFINITIONS_DIR));
+        let mut overall = OverallProgress::new(Path::new(definitions));
 
+        let definitions = [definitions];
         let mut stream = connection
             .run_with_progress(
                 &node,                        // node
-                &[REPART_DEFINITIONS_DIR],    // definitions
+                &definitions,                 // definitions
                 erase,                        // erase
                 KERNEL_IAMGE_PATH.as_deref(), // kernel_image
                 true,                         // variables
@@ -367,6 +390,12 @@ mod tests {
     use super::*;
     use crate::interfaces::fake_server::fake_server;
 
+    use std::cell::Cell;
+
+    use luks::tests::{add_partition, is_wiped, TempDir, MIB};
+
+    const DEFINITIONS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/data/definitions");
+
     fn icon_name(node: &str, subsystem: &str, symlinks: &[&str]) -> String {
         Disk::from_candidate_device(CandidateDevice {
             node: Some(node.into()),
@@ -426,7 +455,7 @@ mod tests {
     fn run(replies: &'static [&'static [&'static str]]) -> (Disk, bool) {
         let disk: Disk = glib::Object::builder().property("node", "/dev/vda").build();
         let (mut connection, _server) = fake_server(replies);
-        let result = async_io::block_on(SysInstall::run(&mut connection, &disk, true));
+        let result = async_io::block_on(SysInstall::run(&mut connection, &disk, true, DEFINITIONS));
         (disk, result.is_ok())
     }
 
@@ -474,8 +503,22 @@ mod tests {
     }
 
     #[test]
+    fn a_new_attempt_starts_from_the_beginning() {
+        let disk: Disk = glib::Object::builder()
+            .property("node", "/dev/vda")
+            .property("install-phase", InstallPhase::CopyingPartition)
+            .property("install-progress", 43i64)
+            .build();
+        // The service dies before it reports anything
+        let (mut connection, _server) = fake_server(&[&[]]);
+        let result = async_io::block_on(SysInstall::run(&mut connection, &disk, true, DEFINITIONS));
+        assert!(result.is_err());
+        assert_eq!(disk.install_phase(), InstallPhase::WarmUp);
+        assert_eq!(disk.install_progress(), 0);
+    }
+
+    #[test]
     fn a_failed_install_tells_whether_the_disk_was_written() {
-        const ERROR: &str = r#"{"error":"io.systemd.System","parameters":{"errnoName":"EIO"}}"#;
         const WARM_UP: &str =
             r#"{"parameters":{"phase":"validate_block_device"},"continues":true}"#;
         const REPLIES: [(&[&[&str]], bool); 2] = [
@@ -487,12 +530,181 @@ mod tests {
             let disk: Disk = glib::Object::builder().property("node", "/dev/vda").build();
             let (mut connection, _server) = fake_server(replies);
             let error =
-                async_io::block_on(SysInstall::run(&mut connection, &disk, true)).unwrap_err();
+                async_io::block_on(SysInstall::run(&mut connection, &disk, true, DEFINITIONS))
+                    .unwrap_err();
             assert_eq!(error.disk_written, disk_written);
             assert_eq!(
                 error.to_string(),
                 "systemd-sysinstall: io.systemd.System (EIO)"
             );
         }
+    }
+
+    const ERROR: &str = r#"{"error":"io.systemd.System","parameters":{"errnoName":"EIO"}}"#;
+    /// The installation fails while it works on the disk
+    const FAILS_COPYING: &[&[&str]] = &[&[COPYING, ERROR]];
+
+    /// An installation to a disk image, on which there are two LUKS headers: one in a partition
+    /// that existed before, and one that the installation leaves behind.
+    struct Target {
+        dir: TempDir,
+        image: File,
+        disk: Disk,
+        opened: Cell<bool>,
+    }
+
+    impl Target {
+        const NODE: &str = "/dev/setuptest";
+        const OLD: u64 = MIB;
+        const NEW: u64 = 40 * MIB;
+
+        fn new(name: &str) -> Self {
+            let dir = TempDir::new(name);
+            let image = dir.disk(100 * MIB, &[Self::OLD, Self::NEW]);
+            add_partition(dir.path(), "setuptest", 1, Self::OLD, 20 * MIB);
+            let disk = glib::Object::builder().property("node", Self::NODE).build();
+            Self {
+                dir,
+                image,
+                disk,
+                opened: Cell::new(false),
+            }
+        }
+
+        fn install(
+            &self,
+            replies: &'static [&'static [&'static str]],
+            erase: bool,
+            definitions: &str,
+            image: anyhow::Result<File>,
+        ) -> Result<(), InstallError> {
+            let (mut connection, _server) = fake_server(replies);
+            async_io::block_on(SysInstall::run_and_clean_up(
+                &mut connection,
+                &self.disk,
+                erase,
+                definitions,
+                self.dir.path(),
+                async |node: &str| {
+                    assert_eq!(node, Self::NODE);
+                    self.opened.set(true);
+                    image
+                },
+            ))
+        }
+
+        fn image(&self) -> anyhow::Result<File> {
+            Ok(self.image.try_clone()?)
+        }
+
+        /// Whether the old and the new header are wiped.
+        fn wiped(&self) -> [bool; 2] {
+            [Self::OLD, Self::NEW].map(|header| is_wiped(&self.image, header))
+        }
+    }
+
+    #[test]
+    fn a_failed_install_leaves_no_encrypted_volume() {
+        let target = Target::new("install-erase");
+        let error = target.install(FAILS_COPYING, true, DEFINITIONS, target.image()).unwrap_err();
+        assert!(error.disk_written);
+        assert!(!error.empty_password_left);
+        // The failure of the installation is what the user gets to see
+        assert!(error.to_string().contains("EIO"), "{error}");
+        assert_eq!(target.wiped(), [true, true]);
+    }
+
+    #[test]
+    fn a_failed_install_does_not_touch_the_partitions_that_were_there_before() {
+        let target = Target::new("install-keep");
+        // The partition of the installation shows up while it runs, and isn't one to keep
+        target.disk.connect_install_phase_notify({
+            let dir = target.dir.path().to_owned();
+            move |disk| {
+                if disk.install_phase() == InstallPhase::CopyingPartition {
+                    add_partition(&dir, "setuptest", 2, Target::NEW, 20 * MIB);
+                }
+            }
+        });
+
+        let error = target.install(FAILS_COPYING, false, DEFINITIONS, target.image()).unwrap_err();
+        assert_eq!(
+            luks::partitions(target.dir.path(), Target::NODE).unwrap().len(),
+            2
+        );
+        assert!(!error.empty_password_left);
+        assert_eq!(target.wiped(), [false, true]);
+    }
+
+    #[test]
+    fn a_failed_cleanup_is_reported() {
+        let target = Target::new("install-open");
+        let denied = Err(anyhow!("Not authorized"));
+        let error = target.install(FAILS_COPYING, true, DEFINITIONS, denied).unwrap_err();
+        assert!(target.opened.get());
+        assert!(error.disk_written);
+        assert!(error.empty_password_left);
+        assert!(error.to_string().contains("EIO"), "{error}");
+
+        // The disk can't be written
+        let read_only = Ok(File::open(target.dir.path().join("disk")).unwrap());
+        let error = target.install(FAILS_COPYING, true, DEFINITIONS, read_only).unwrap_err();
+        assert!(error.empty_password_left);
+
+        // It's unknown where the encrypted partition may be
+        let error =
+            target.install(FAILS_COPYING, true, "/nonexistent", target.image()).unwrap_err();
+        assert!(error.empty_password_left);
+        assert_eq!(target.wiped(), [false, false]);
+    }
+
+    #[test]
+    fn nothing_is_wiped_when_the_partitions_to_keep_are_unknown() {
+        let target = Target::new("install-unknown");
+        std::fs::remove_dir_all(target.dir.path().join("sys")).unwrap();
+        let error = target.install(FAILS_COPYING, false, DEFINITIONS, target.image()).unwrap_err();
+        assert!(error.empty_password_left);
+        assert_eq!(target.wiped(), [false, false]);
+    }
+
+    #[test]
+    fn only_a_failure_after_writing_touches_the_disk() {
+        const REPLIES: [(&[&[&str]], bool); 3] = [
+            (&[&[ERROR]], false),
+            (
+                &[&[
+                    r#"{"parameters":{"phase":"validate_block_device"},"continues":true}"#,
+                    ERROR,
+                ]],
+                false,
+            ),
+            // The empty password is still needed to enroll the recovery key
+            (&[&[COPYING, "{}"]], true),
+        ];
+        let target = Target::new("install-untouched");
+        for (replies, succeeds) in REPLIES {
+            let result = target.install(replies, true, DEFINITIONS, target.image());
+            assert_eq!(result.is_ok(), succeeds, "{replies:?}");
+            if let Err(error) = result {
+                assert!(!error.disk_written, "{replies:?}");
+                assert!(!error.empty_password_left, "{replies:?}");
+            }
+            assert!(!target.opened.get(), "{replies:?}");
+            assert_eq!(target.wiped(), [false, false], "{replies:?}");
+        }
+    }
+
+    #[test]
+    fn a_failed_install_without_encryption_needs_no_cleanup() {
+        let target = Target::new("install-plain");
+        let definitions = target.dir.path().join("definitions");
+        std::fs::create_dir(&definitions).unwrap();
+        std::fs::write(definitions.join("root.conf"), "[Partition]\nType=root\n").unwrap();
+
+        let definitions = definitions.to_str().unwrap();
+        let error = target.install(FAILS_COPYING, true, definitions, target.image()).unwrap_err();
+        assert!(error.disk_written);
+        assert!(!error.empty_password_left);
+        assert!(!target.opened.get());
     }
 }

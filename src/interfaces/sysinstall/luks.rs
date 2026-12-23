@@ -144,25 +144,29 @@ pub fn wipe_headers(mut disk: &File, keep: Vec<Range<u64>>, limit: u64) -> io::R
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use super::*;
 
     use std::path::PathBuf;
 
-    const MIB: u64 = 1 << 20;
+    pub const MIB: u64 = 1 << 20;
 
-    struct TempDir(PathBuf);
+    pub struct TempDir(PathBuf);
 
     impl TempDir {
-        fn new(name: &str) -> Self {
+        pub fn new(name: &str) -> Self {
             let dir = std::env::temp_dir()
                 .join(format!("gnome-setup-luks-{}-{name}", std::process::id()));
             fs::create_dir_all(&dir).unwrap();
             Self(dir)
         }
 
+        pub fn path(&self) -> &Path {
+            &self.0
+        }
+
         /// A sparse disk without a partition table, with LUKS2 headers at `headers`.
-        fn disk(&self, size: u64, headers: &[u64]) -> File {
+        pub fn disk(&self, size: u64, headers: &[u64]) -> File {
             let disk = File::options()
                 .read(true)
                 .write(true)
@@ -194,13 +198,26 @@ mod tests {
         }
     }
 
+    /// Adds a partition of `disk` to the sysfs below `root`.
+    pub fn add_partition(root: &Path, disk: &str, number: u64, start: u64, size: u64) {
+        let partition = root.join("sys/class/block").join(disk).join(format!("{disk}{number}"));
+        fs::create_dir_all(&partition).unwrap();
+        for (attribute, value) in [
+            ("partition", number),
+            ("start", start / 512),
+            ("size", size / 512),
+        ] {
+            fs::write(partition.join(attribute), format!("{value}\n")).unwrap();
+        }
+    }
+
     fn is_zero(disk: &File, offset: u64) -> bool {
         let mut block = [0; 8];
         disk.read_exact_at(&mut block, offset).unwrap();
         block == [0; 8]
     }
 
-    fn is_wiped(disk: &File, header: u64) -> bool {
+    pub fn is_wiped(disk: &File, header: u64) -> bool {
         [0, 0x4000, 0x8000].iter().all(|offset| is_zero(disk, header + offset))
     }
 
@@ -320,15 +337,9 @@ mod tests {
     #[test]
     fn partitions_are_read_from_sysfs() {
         let dir = TempDir::new("sysfs");
-        let sysfs = dir.0.join("sys/class/block/setuptest");
-        fs::create_dir_all(sysfs.join("queue")).unwrap();
-        for (number, start, size) in [(1, 2048, 1024), (2, 4096, 8192)] {
-            let partition = sysfs.join(format!("setuptest{number}"));
-            fs::create_dir(&partition).unwrap();
-            fs::write(partition.join("partition"), format!("{number}\n")).unwrap();
-            fs::write(partition.join("start"), format!("{start}\n")).unwrap();
-            fs::write(partition.join("size"), format!("{size}\n")).unwrap();
-        }
+        fs::create_dir_all(dir.0.join("sys/class/block/setuptest/queue")).unwrap();
+        add_partition(&dir.0, "setuptest", 1, MIB, MIB / 2);
+        add_partition(&dir.0, "setuptest", 2, 2 * MIB, 4 * MIB);
 
         let mut partitions = partitions(&dir.0, "/dev/setuptest").unwrap();
         partitions.sort_by_key(|range| range.start);
