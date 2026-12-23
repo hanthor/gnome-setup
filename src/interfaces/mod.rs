@@ -3,6 +3,7 @@
 mod crypt_enroll;
 #[cfg(test)]
 mod fake_server;
+pub mod input_sources;
 mod localed;
 mod method_error;
 mod shutdown;
