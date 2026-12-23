@@ -1,11 +1,15 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 
 mod crypt_enroll;
+#[cfg(test)]
+mod fake_server;
 mod localed;
+mod method_error;
 mod shutdown;
 mod sysinstall;
 
 pub use crypt_enroll::CryptEnroll;
 pub use localed::LocaledProxy;
+use method_error::MethodError;
 pub use shutdown::Shutdown;
-pub use sysinstall::SysInstall;
+pub use sysinstall::{InstallError, SysInstall};

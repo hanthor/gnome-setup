@@ -4,6 +4,8 @@ use serde::{Deserialize, Serialize};
 use zlink::futures_util::Stream;
 use zlink::{proxy, ReplyError};
 
+use crate::interfaces::MethodError;
+
 /// Proxy trait for calling methods on the interface.
 #[proxy("io.systemd.CryptEnroll")]
 pub trait CryptEnroll {
@@ -15,14 +17,14 @@ pub trait CryptEnroll {
         #[zlink(rename = "recoveryKey")] recovery_key: Option<&str>,
         #[zlink(rename = "unlockPassword")] unlock_password: Option<&str>,
         #[zlink(rename = "wipeSlots")] wipe_slots: Option<&[i64]>,
-    ) -> zlink::Result<Result<EnrollOutput<'_>, CryptEnrollError>>;
+    ) -> zlink::Result<Result<EnrollOutput<'_>, MethodError>>;
 
     /// Enumerate the keyslots currently enrolled in a LUKS2 volume, one per reply. Must be called with the 'more' flag.
     #[zlink(more)]
     async fn list_slots(
         &mut self,
         node: &str,
-    ) -> zlink::Result<impl Stream<Item = zlink::Result<Result<ListSlotsOutput, CryptEnrollError>>>>;
+    ) -> zlink::Result<impl Stream<Item = zlink::Result<Result<ListSlotsOutput, MethodError>>>>;
 
     /// Generate a password that can be enrolled as a recovery key.
     async fn make_recovery_key(

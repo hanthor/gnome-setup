@@ -12,21 +12,46 @@ template $SetupInstallPage : $SetupBasePage {
     title: bind $apply_osinfo(_("Installing {os_name}")) as <string>;
     Gtk.Box {
       orientation: vertical;
-      spacing: 6;
 
-      Gtk.ProgressBar progress {}
-
-      Gtk.Box {
-        orientation: horizontal;
+      Gtk.Box progress_box {
+        orientation: vertical;
         spacing: 6;
 
-        Gtk.Spinner {
-          spinning: true;
+        Gtk.ProgressBar progress {}
+
+        Gtk.Box {
+          orientation: horizontal;
+          spacing: 6;
+
+          Gtk.Spinner {
+            spinning: bind progress_box.visible;
+          }
+
+          Gtk.Label status {
+            halign: start;
+            styles [ "dim-label" ]
+          }
+        }
+      }
+
+      Gtk.Box failure_box {
+        orientation: horizontal;
+        spacing: 12;
+        halign: center;
+        visible: false;
+
+        Gtk.Button {
+          label: _("_Close");
+          use-underline: true;
+          clicked => $close() swapped;
+          styles [ "pill" ]
         }
 
-        Gtk.Label status {
-          halign: start;
-          styles [ "dim-label" ]
+        Gtk.Button retry_btn {
+          label: _("_Retry");
+          use-underline: true;
+          clicked => $retry() swapped;
+          styles [ "pill", "suggested-action" ]
         }
       }
     }
