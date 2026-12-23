@@ -67,9 +67,7 @@ cargo test
 `meson test` runs the data validation tests (desktop file, AppStream
 metadata, GSettings schema; see `data/meson.build`). The Rust unit tests
 (disk, locale, keyboard, search filters) run separately with `cargo test` at
-the repo root. They include checks of the translations in `po/`, which need
-`msgfmt` from gettext: every source file with translatable strings has to be
-listed in `po/POTFILES`. Like the first build, the first `cargo test` run needs network
+the repo root. Like the first build, the first `cargo test` run needs network
 access for the `gnome-desktop` git dependency.
 
 ## Prototype state

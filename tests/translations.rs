@@ -31,29 +31,68 @@ fn source_files(dir: &Path, files: &mut Vec<PathBuf>) {
     }
 }
 
-#[test]
-fn potfiles_lists_every_file_with_translatable_strings() {
-    let potfiles = entries("po/POTFILES");
+/// Every file under `src/` with translatable strings, relative to the root of the repo.
+fn translatable_files() -> Vec<String> {
     let mut files = Vec::new();
     source_files(&root().join("src"), &mut files);
 
-    let mut missing: Vec<_> = files
+    let mut files: Vec<_> = files
         .iter()
         .filter(|path| {
             let source = fs::read_to_string(path).unwrap();
             source.contains("_(\"") || source.contains("gettext(\"")
         })
         .map(|path| path.strip_prefix(root()).unwrap().to_str().unwrap().to_owned())
-        .filter(|path| !potfiles.contains(path))
         .collect();
-    missing.sort();
+    files.sort();
+    files
+}
+
+#[test]
+fn potfiles_lists_every_file_with_translatable_strings() {
+    let potfiles = entries("po/POTFILES");
+    let mut missing = translatable_files();
+    missing.retain(|path| !potfiles.contains(path));
 
     assert!(missing.is_empty(), "missing from po/POTFILES: {missing:#?}");
 }
 
+/// German is complete, so a page can't fall back to English after choosing Deutsch.
 #[test]
-fn german_is_translated() {
+fn german_covers_every_string() {
     assert!(entries("po/LINGUAS").contains(&"de".to_owned()));
+
+    let template = Path::new(env!("CARGO_TARGET_TMPDIR")).join("gnome-setup.pot");
+    let output = Command::new("xgettext")
+        .current_dir(root())
+        .args([
+            "--from-code=UTF-8",
+            "--keyword=_",
+            "--keyword=gettext",
+            "--force-po",
+        ])
+        .arg("--output")
+        .arg(&template)
+        .args(translatable_files())
+        .output()
+        .expect("xgettext (gettext) is needed to extract the strings");
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+
+    // Strings that are only in the catalog are fine: it also has those of the `bluefin` branch
+    let output = Command::new("msgcmp")
+        .arg(root().join("po/de.po"))
+        .arg(&template)
+        .output()
+        .expect("msgcmp (gettext) is needed to compare the catalog");
+    assert!(
+        output.status.success(),
+        "po/de.po is incomplete:\n{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
 }
 
 #[test]

@@ -5,7 +5,8 @@ use adw::prelude::*;
 use adw::subclass::prelude::*;
 use glib::collections::strv::StrV;
 
-use crate::interfaces::{set_session_keyboard, LocaledProxy};
+use crate::interfaces::input_sources::set_session_keyboard;
+use crate::interfaces::LocaledProxy;
 use crate::models::keyboard::Keyboard;
 
 use super::picker::KeyboardPicker;

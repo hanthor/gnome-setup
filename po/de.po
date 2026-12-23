@@ -514,3 +514,187 @@ msgstr ""
 #: src/page/welcome/page.blp:32
 msgid "_Install Now"
 msgstr "Jetzt _installieren"
+
+# Used on the bluefin branch only
+#: src/models/disk/disk.rs
+msgid "Unknown Disk"
+msgstr "Unbekannter Datenträger"
+
+# Used on the bluefin branch only
+#: src/page/installer/disk/confirm.rs
+msgid "The disk will be encrypted, and you will need to save a recovery key."
+msgstr ""
+"Der Datenträger wird verschlüsselt und Sie müssen einen "
+"Wiederherstellungsschlüssel speichern."
+
+# Used on the bluefin branch only
+#: src/page/installer/disk/confirm.rs
+msgid "The disk will not be encrypted."
+msgstr "Der Datenträger wird nicht verschlüsselt."
+
+# Used on the bluefin branch only
+#: src/page/installer/disk/select.blp
+msgid "Encrypt Disk"
+msgstr "Datenträger verschlüsseln"
+
+# Used on the bluefin branch only
+#: src/page/installer/disk/select.rs
+msgid ""
+"Protects your files if this device is lost or stolen. A recovery key is "
+"shown after the installation, which you must save."
+msgstr ""
+"Schützt Ihre Dateien, falls dieses Gerät verloren geht oder gestohlen wird. "
+"Nach der Installation wird ein Wiederherstellungsschlüssel angezeigt, den "
+"Sie speichern müssen."
+
+# Used on the bluefin branch only
+#: src/page/installer/disk/select.rs
+msgid ""
+"Protects your files if this device is lost or stolen. You choose a "
+"passphrase to unlock the disk at startup, and a recovery key is shown after "
+"the installation, which you must save."
+msgstr ""
+"Schützt Ihre Dateien, falls dieses Gerät verloren geht oder gestohlen wird. "
+"Sie wählen eine Passphrase, mit der der Datenträger beim Start entsperrt "
+"wird. Nach der Installation wird ein Wiederherstellungsschlüssel angezeigt, "
+"den Sie speichern müssen."
+
+# Used on the bluefin branch only
+#: src/page/installer/install/mod.rs
+msgid "Installation Failed"
+msgstr "Installation fehlgeschlagen"
+
+# Used on the bluefin branch only
+#: src/page/passphrase/mod.rs
+msgid "The passphrases do not match."
+msgstr "Die Passphrasen stimmen nicht überein."
+
+# Used on the bluefin branch only
+#: src/page/passphrase/mod.rs
+msgid "The passphrase could not be set."
+msgstr "Die Passphrase konnte nicht festgelegt werden."
+
+# Used on the bluefin branch only
+#: src/page/passphrase/page.blp
+msgid "Disk Passphrase"
+msgstr "Datenträger-Passphrase"
+
+# Used on the bluefin branch only
+#: src/page/passphrase/page.blp
+msgid "Choose a Disk Passphrase"
+msgstr "Datenträger-Passphrase wählen"
+
+# Used on the bluefin branch only
+#: src/page/passphrase/page.blp
+msgid ""
+"This computer has no security chip (TPM) to unlock its disk automatically. "
+"Enter this passphrase each time {os_name} starts. The recovery key on the "
+"next page unlocks the disk too."
+msgstr ""
+"Dieser Computer hat keinen Sicherheitschip (TPM), der den Datenträger "
+"automatisch entsperrt. Geben Sie diese Passphrase bei jedem Start von "
+"{os_name} ein. Auch der Wiederherstellungsschlüssel auf der nächsten Seite "
+"entsperrt den Datenträger."
+
+# Used on the bluefin branch only
+#: src/page/passphrase/page.blp
+msgid "Passphrase"
+msgstr "Passphrase"
+
+# Used on the bluefin branch only
+#: src/page/passphrase/page.blp
+msgid "Confirm Passphrase"
+msgstr "Passphrase bestätigen"
+
+# Used on the bluefin branch only
+#: src/page/recovery_key/mod.rs
+msgid "Could not generate a recovery key. Setup cannot continue."
+msgstr ""
+"Es konnte kein Wiederherstellungsschlüssel erzeugt werden. Die Einrichtung "
+"kann nicht fortgesetzt werden."
+
+# Used on the bluefin branch only
+#: src/page/recovery_key/mod.rs
+#, rust-format
+msgid "Group {number}: {letters}"
+msgstr "Gruppe {number}: {letters}"
+
+# Used on the bluefin branch only
+#: src/page/recovery_key/mod.rs
+msgid "Recovery key copied"
+msgstr "Wiederherstellungsschlüssel kopiert"
+
+# Used on the bluefin branch only
+#: src/page/recovery_key/mod.rs
+msgid "Copied"
+msgstr "Kopiert"
+
+# Used on the bluefin branch only
+#: src/page/recovery_key/mod.rs
+msgid "_Copy"
+msgstr "_Kopieren"
+
+# Used on the bluefin branch only
+#: src/page/recovery_key/mod.rs
+msgid "Save Recovery Key"
+msgstr "Wiederherstellungsschlüssel speichern"
+
+# Used on the bluefin branch only
+#: src/page/recovery_key/mod.rs
+msgid ""
+"This recovery key unlocks the encrypted disk when nothing else can. Keep it "
+"in a safe place."
+msgstr ""
+"Dieser Wiederherstellungsschlüssel entsperrt den verschlüsselten "
+"Datenträger, wenn nichts anderes funktioniert. Bewahren Sie ihn an einem "
+"sicheren Ort auf."
+
+# Used on the bluefin branch only
+#: src/page/recovery_key/mod.rs
+msgid "Recovery key saved"
+msgstr "Wiederherstellungsschlüssel gespeichert"
+
+# Used on the bluefin branch only
+#: src/page/recovery_key/mod.rs
+msgid "The recovery key could not be saved to that file."
+msgstr ""
+"Der Wiederherstellungsschlüssel konnte nicht in dieser Datei gespeichert "
+"werden."
+
+# Used on the bluefin branch only
+#: src/page/recovery_key/mod.rs
+msgid ""
+"The recovery key could not be set up. Keep your backup and do not restart "
+"yet."
+msgstr ""
+"Der Wiederherstellungsschlüssel konnte nicht eingerichtet werden. Behalten "
+"Sie Ihre Sicherung und starten Sie noch nicht neu."
+
+# Used on the bluefin branch only
+#: src/page/recovery_key/recovery_key_page.blp
+msgid "Recovery Key QR Code"
+msgstr "QR-Code des Wiederherstellungsschlüssels"
+
+# Used on the bluefin branch only
+#: src/page/recovery_key/recovery_key_page.blp
+msgid "Scan this code with your phone to store the key in a password manager."
+msgstr ""
+"Scannen Sie diesen Code mit Ihrem Telefon, um den Schlüssel in einer "
+"Passwortverwaltung zu speichern."
+
+# Used on the bluefin branch only
+#: src/page/recovery_key/recovery_key_page.blp
+msgid "Copy the recovery key to the clipboard"
+msgstr "Den Wiederherstellungsschlüssel in die Zwischenablage kopieren"
+
+# Used on the bluefin branch only
+#: src/page/recovery_key/recovery_key_page.blp
+msgid "_Save to File…"
+msgstr "In Datei _speichern …"
+
+# Used on the bluefin branch only
+#: src/page/recovery_key/recovery_key_page.blp
+msgid "Save the recovery key to a text file, for example on a USB drive"
+msgstr ""
+"Den Wiederherstellungsschlüssel in einer Textdatei speichern, zum Beispiel "
+"auf einem USB-Laufwerk"
