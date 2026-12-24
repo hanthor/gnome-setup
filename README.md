@@ -33,6 +33,9 @@
 >    `for-upstream`
 > 10. recovery-key: Show the QR code on the page under the key instead of
 >     behind an icon-only button and a dialog; not on `for-upstream`
+> 11. installer: Don't offer free space on a disk whose largest free region is
+>     too small for the new partitions, e.g. one filled by an earlier install,
+>     and say how much is needed; not on `for-upstream`
 >
 > **For upstream review:** the same series, one change per commit on top of
 > upstream `main`, is on the

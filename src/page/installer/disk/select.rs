@@ -225,7 +225,7 @@ mod imp {
                 #[weak(rename_to = obj)]
                 self.obj(),
                 async move {
-                    if confirm::insufficient_wipe(&obj).await {
+                    if confirm::insufficient_wipe(&obj, &disk).await {
                         obj.go_subpage(InstallPage::new(&disk, true));
                     }
                 }
