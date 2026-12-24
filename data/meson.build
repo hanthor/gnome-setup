@@ -69,4 +69,13 @@ configure_file(
     install_dir: systemd_userunitdir / 'gnome-session@gnome-initial-setup.target.d',
 )
 
+install_data('systemd-sysinstall-log-filter.conf',
+       rename: '10-gnome-setup-log-filter.conf',
+  install_dir: systemd_systemunitdir / 'systemd-sysinstall@.service.d',
+)
+
+test('Validate systemd-sysinstall log filter',
+     find_program('../tests/sysinstall-log-filter.sh'),
+     args: [files('systemd-sysinstall-log-filter.conf'), meson.project_build_root()])
+
 subdir('icons')

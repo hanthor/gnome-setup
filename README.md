@@ -54,6 +54,11 @@ the install libdir, and the `systemd-repart` definitions from the installed
 uninstalled build will not find them, so use `meson install` into a prefix to
 try the installer pages for real.
 
+`meson install` also adds a drop-in for `systemd-sysinstall@.service` that keeps
+its repeated "Installing partitions" progress line out of the journal. The
+drop-in needs systemd 253 or later, and only takes effect when it is installed
+in the system unit path (for example with `--prefix=/usr`).
+
 `build-aux/org.gnome.Setup.json` is a Flatpak manifest (GNOME `master` runtime
 with the `rust-stable` SDK extension) for development builds.
 
@@ -65,10 +70,10 @@ cargo test
 ```
 
 `meson test` runs the data validation tests (desktop file, AppStream
-metadata, GSettings schema; see `data/meson.build`), and checks the polkit
-rules if `node` is available. The Rust unit tests
-(disk, installer, locale, keyboard, search filters) run separately with `cargo test` at
-the repo root. Like the first build, the first `cargo test` run needs network
+metadata, GSettings schema, `systemd-sysinstall` log filter; see
+`data/meson.build`), and checks the polkit rules if `node` is available. The Rust
+unit tests (disk, installer, locale, keyboard, search filters) run separately with
+`cargo test` at the repo root. Like the first build, the first `cargo test` run needs network
 access for the `gnome-desktop` git dependency. Some of them show windows, so they
 need a display: without one, run `xvfb-run cargo test`.
 
