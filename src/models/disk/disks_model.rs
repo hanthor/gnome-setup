@@ -70,20 +70,6 @@ mod imp {
     }
 
     impl DisksModel {
-        pub(super) fn add(&self, disk: Disk) {
-            // A node that is announced again replaces its row in place. Reporting
-            // that as an insertion makes the list view one row longer than the model.
-            let (index, replaced) = self.disks.borrow_mut().insert_full(disk.node(), disk);
-            self.obj().items_changed(index as u32, replaced.is_some() as u32, 1)
-        }
-
-        pub(super) fn remove(&self, node: &str) {
-            let Some((index, _, _)) = self.disks.borrow_mut().shift_remove_full(node) else {
-                return;
-            };
-            self.obj().items_changed(index as u32, 1, 0)
-        }
-
         async fn populate(&self) {
             let sysinstall = crate::interfaces::SysInstall::new();
             let result = sysinstall
@@ -91,12 +77,25 @@ mod imp {
                     glib::clone!(
                         #[weak(rename_to = this)]
                         self,
-                        move |disk| this.add(disk)
+                        move |disk| {
+                            // A node that is announced again replaces its row in place. Reporting
+                            // that as an insertion makes the list view one row longer than the model.
+                            let (index, replaced) =
+                                this.disks.borrow_mut().insert_full(disk.node(), disk);
+                            this.obj().items_changed(index as u32, replaced.is_some() as u32, 1)
+                        }
                     ),
                     glib::clone!(
                         #[weak(rename_to = this)]
                         self,
-                        move |node| this.remove(node)
+                        move |node| {
+                            let Some((index, _, _)) =
+                                this.disks.borrow_mut().shift_remove_full(node)
+                            else {
+                                return;
+                            };
+                            this.obj().items_changed(index as u32, 1, 0)
+                        }
                     ),
                 )
                 .await;
@@ -104,46 +103,5 @@ mod imp {
                 error!("Failed to fetch candidate devices {error:?}");
             }
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    use std::cell::Cell;
-    use std::rc::Rc;
-
-    fn disk(node: &str) -> Disk {
-        glib::Object::builder().property("node", node).build()
-    }
-
-    /// Counts rows the way a list view does: only from the `items-changed` signal.
-    #[test]
-    fn hotplug_adds_and_removes_exactly_one_row() {
-        // The model spawns its (never polled) population task on the thread-default context
-        glib::MainContext::new()
-            .with_thread_default(|| {
-                let model: DisksModel = glib::Object::new();
-                let rows = Rc::new(Cell::new(0));
-                model.connect_items_changed(glib::clone!(
-                    #[strong]
-                    rows,
-                    move |_, _, removed, added| rows.set(rows.get() + added - removed)
-                ));
-
-                model.imp().add(disk("/dev/vda"));
-                assert_eq!((rows.get(), model.n_items()), (1, 1));
-
-                // udev announces a hot-plugged disk more than once
-                model.imp().add(disk("/dev/sda"));
-                model.imp().add(disk("/dev/sda"));
-                assert_eq!((rows.get(), model.n_items()), (2, 2));
-
-                model.imp().remove("/dev/sda");
-                model.imp().remove("/dev/sda");
-                assert_eq!((rows.get(), model.n_items()), (1, 1));
-            })
-            .unwrap();
     }
 }

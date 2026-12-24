@@ -75,15 +75,6 @@ static KERNEL_IAMGE_PATH: LazyLock<Option<String>> = LazyLock::new(|| {
     }
 });
 
-/// Whether udev created this symlink for a USB-attached disk.
-fn is_usb_symlink(symlink: &str) -> bool {
-    symlink.starts_with("/dev/disk/by-id/usb-")
-        || symlink
-            .strip_prefix("/dev/disk/by-path/")
-            // "-usbv2-" and "-usbv3-" are the variants with the USB revision
-            .is_some_and(|path| path.contains("-usb-") || path.contains("-usbv"))
-}
-
 impl Disk {
     /// `free` is the largest free region of the device, if known, and `install_size` is the
     /// least space an installation needs.
@@ -94,7 +85,6 @@ impl Disk {
     ) -> Option<Self> {
         let CandidateDevice {
             node,
-            symlinks,
             subsystem,
             vendor,
             model,
@@ -124,13 +114,6 @@ impl Disk {
                     DiskStatus::DataDetected
                 }
             }
-        };
-
-        // systemd reports the subsystem of the closest parent device, which is "scsi" for USB disks
-        let subsystem = if symlinks.is_some_and(|links| links.iter().any(|l| is_usb_symlink(l))) {
-            Some("usb".to_string())
-        } else {
-            subsystem
         };
 
         Some(
@@ -312,17 +295,6 @@ impl From<Option<ProgressPhase>> for InstallPhase {
 mod tests {
     use super::*;
 
-    fn icon_name(node: &str, subsystem: &str, symlinks: &[&str]) -> String {
-        let device = CandidateDevice {
-            node: Some(node.into()),
-            subsystem: Some(subsystem.into()),
-            symlinks: Some(symlinks.iter().map(|s| s.to_string()).collect()),
-            fit: Some(DeviceFit::EnoughFreeSpace),
-            ..Default::default()
-        };
-        Disk::from_candidate_device(device, None, 0).unwrap().icon_name()
-    }
-
     fn status(current_size_bytes: i64, free: Option<u64>) -> DiskStatus {
         let device = CandidateDevice {
             node: Some("/dev/vda".into()),
@@ -345,46 +317,5 @@ mod tests {
         assert_eq!(status(5000, Some(1000)), DiskStatus::DataDetected);
         assert_eq!(status(5000, None), DiskStatus::DataDetected);
         assert_eq!(status(0, Some(5000)), DiskStatus::Empty);
-    }
-
-    #[test]
-    fn usb_disks_get_the_usb_icon() {
-        // systemd reports "scsi" as the subsystem of USB disks
-        for symlink in [
-            "/dev/disk/by-id/usb-QEMU_QEMU_HARDDISK_1-0000:00:04.0-1-0:0",
-            "/dev/disk/by-path/pci-0000:00:14.0-usb-0:1:1.0-scsi-0:0:0:0",
-            "/dev/disk/by-path/pci-0000:00:14.0-usbv3-0:1:1.0-scsi-0:0:0:0",
-        ] {
-            assert_eq!(
-                icon_name("/dev/sda", "scsi", &[symlink]),
-                "drive-harddisk-usb-symbolic",
-                "{symlink}"
-            );
-        }
-    }
-
-    #[test]
-    fn other_disks_do_not_get_the_usb_icon() {
-        for (node, subsystem, symlink) in [
-            ("/dev/vda", "virtio", "/dev/disk/by-path/pci-0000:04:00.0"),
-            (
-                "/dev/sda",
-                "scsi",
-                "/dev/disk/by-path/pci-0000:00:1f.2-ata-1",
-            ),
-            (
-                "/dev/nvme0n1",
-                "nvme",
-                "/dev/disk/by-id/nvme-QEMU_NVMe_Ctrl_1",
-            ),
-            // The label is chosen by whoever formatted the disk
-            ("/dev/sdb", "scsi", "/dev/disk/by-label/my-usb-backup"),
-        ] {
-            assert_eq!(
-                icon_name(node, subsystem, &[symlink]),
-                "drive-harddisk-symbolic",
-                "{node}"
-            );
-        }
     }
 }

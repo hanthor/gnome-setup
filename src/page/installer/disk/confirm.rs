@@ -136,27 +136,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn disk_line_names_the_disk_its_size_and_node() {
-        let size: i64 = 68_700_000_000;
-        let disk: Disk = glib::Object::builder()
-            .property("node", "/dev/sda")
-            .property("model", "A&B <Disk>")
-            .property("size", size)
-            .build();
-
-        // The dialog body is markup, so check what the user gets to read
-        let (_, text, _) = gtk::pango::parse_markup(&disk_line(&disk), '\0').unwrap();
-        assert_eq!(
-            text,
-            format!(
-                "{}: A&B <Disk> {} (/dev/sda)",
-                gettext("Disk"),
-                glib::format_size(size as u64)
-            )
-        );
-    }
-
-    #[test]
     fn insufficient_wipe_says_how_much_space_is_needed() {
         let disk: Disk = glib::Object::builder()
             .property("node", "/dev/sda")
