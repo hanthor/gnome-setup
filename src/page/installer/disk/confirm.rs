@@ -101,9 +101,8 @@ fn insufficient_wipe_body(disk: &Disk) -> String {
     //              OS if the selected disk has some free space but not enough. The user didn't
     //              actively choose to wipe the disk; this dialog is Setup informing the user that
     //              this is their only option given the current state of the disks
-    let warning = gettext("There is not enough free space on the selected disk to install the operating system to. <b>Proceeding will fully erase all software, documents, and data from the disk.</b> Continue with installation?");
+    let mut body = gettext("There is not enough free space on the selected disk to install the operating system to. <b>Proceeding will fully erase all software, documents, and data from the disk.</b> Continue with installation?");
 
-    let mut body = with_encryption(warning);
     if disk.install_size() > 0 {
         let size = glib::format_size(disk.install_size() as u64);
         // TRANSLATORS: {size} is an amount of disk space, e.g. 9.2 GB
@@ -115,10 +114,14 @@ fn insufficient_wipe_body(disk: &Disk) -> String {
     body
 }
 
+fn insufficient_wipe_dialog_body(disk: &Disk) -> String {
+    with_encryption(insufficient_wipe_body(disk))
+}
+
 pub async fn insufficient_wipe(parent: &impl IsA<gtk::Widget>, disk: &Disk) -> bool {
     let dialog = base_surprise_dialog();
     dialog.set_heading(Some(&gettext("Insufficient Free Space")));
-    dialog.set_body(&insufficient_wipe_body(disk));
+    dialog.set_body(&insufficient_wipe_dialog_body(disk));
     dialog.choose_future(parent).await == "confirm"
 }
 
@@ -137,18 +140,36 @@ pub async fn full_wipe(parent: &impl IsA<gtk::Widget>) -> bool {
 mod tests {
     use super::*;
 
-    #[test]
-    fn insufficient_wipe_says_how_much_space_is_needed() {
-        let disk: Disk = glib::Object::builder()
+    fn disk_needing(install_size: i64) -> Disk {
+        glib::Object::builder()
             .property("node", "/dev/sda")
             .property("size", 68_700_000_000_i64)
-            .property("install-size", 9_000_000_000_i64)
-            .build();
+            .property("install-size", install_size)
+            .build()
+    }
+
+    #[test]
+    fn insufficient_wipe_says_how_much_space_is_needed() {
+        let disk = disk_needing(9_000_000_000);
         let needed = glib::format_size(9_000_000_000).to_string();
         assert!(insufficient_wipe_body(&disk).contains(&needed));
 
         // The size isn't always known
         disk.set_install_size(0);
         assert!(!insufficient_wipe_body(&disk).contains(&glib::format_size(0).to_string()));
+    }
+
+    #[test]
+    fn insufficient_wipe_puts_the_encryption_note_after_the_needed_size() {
+        // Only then is the note shown
+        crate::interfaces::set_unencrypted_definitions(Some("/run/unencrypted.d".into()));
+
+        let body = insufficient_wipe_dialog_body(&disk_needing(9_000_000_000));
+
+        let needed = glib::format_size(9_000_000_000).to_string();
+        let note = gettext("The disk will be encrypted, and you will need to save a recovery key.");
+        let needed_at = body.find(&needed).expect("needed size");
+        let note_at = body.find(&note).expect("encryption note");
+        assert!(needed_at < note_at, "{body}");
     }
 }

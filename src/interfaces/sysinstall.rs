@@ -405,64 +405,41 @@ mod tests {
 
     const SIZE: i64 = 512 * 1000 * 1000 * 1000;
 
-    fn status(partition_count: Option<i64>, current_size_bytes: Option<i64>) -> DiskStatus {
+    fn disk(
+        fit: DeviceFit,
+        partition_count: Option<i64>,
+        current_size_bytes: Option<i64>,
+        free: Option<u64>,
+    ) -> Disk {
         let device = CandidateDevice {
             node: Some("/dev/vda".to_string()),
             size_bytes: Some(SIZE),
-            fit: Some(DeviceFit::EnoughFreeSpace),
+            fit: Some(fit),
             current_size_bytes,
             partition_count,
             ..CandidateDevice::default()
         };
-        Disk::from_candidate_device(device, None, 0).unwrap().status()
-    }
-
-    fn disk(fit: DeviceFit, partition_count: i64, free: Option<u64>) -> Disk {
-        let device = CandidateDevice {
-            node: Some("/dev/vda".into()),
-            fit: Some(fit),
-            partition_count: Some(partition_count),
-            ..Default::default()
-        };
         Disk::from_candidate_device(device, free, 1000).unwrap()
     }
 
-    fn status_with_free(partition_count: i64, free: Option<u64>) -> DiskStatus {
-        disk(DeviceFit::EnoughFreeSpace, partition_count, free).status()
+    fn status(partition_count: Option<i64>, current_size_bytes: Option<i64>) -> DiskStatus {
+        disk(
+            DeviceFit::EnoughFreeSpace,
+            partition_count,
+            current_size_bytes,
+            None,
+        )
+        .status()
     }
 
-    #[test]
-    fn disk_filled_by_an_earlier_install_has_insufficient_free_space() {
-        // systemd-repart reuses the old partitions, so systemd reports that the installation fits
-        assert_eq!(
-            status_with_free(3, Some(35)),
-            DiskStatus::InsufficientFreeSpace
-        );
-        assert_eq!(
-            status_with_free(3, Some(999)),
-            DiskStatus::InsufficientFreeSpace
-        );
-    }
-
-    #[test]
-    fn disk_with_enough_or_unknown_free_space_offers_the_free_space() {
-        assert_eq!(status_with_free(3, Some(1000)), DiskStatus::DataDetected);
-        assert_eq!(status_with_free(3, None), DiskStatus::DataDetected);
-        assert_eq!(status_with_free(0, Some(5000)), DiskStatus::Empty);
-    }
-
-    #[test]
-    fn needed_size_is_only_given_if_setup_rejects_the_free_space() {
-        let rejected_by_setup = disk(DeviceFit::EnoughFreeSpace, 3, Some(999));
-        assert_eq!(rejected_by_setup.install_size(), 1000);
-
-        // systemd also needs space for partitions that the size doesn't count, so it could ask
-        // for less than what is already free
-        for free in [None, Some(35), Some(6000)] {
-            let rejected_by_systemd = disk(DeviceFit::InsufficientFreeSpace, 3, free);
-            assert_eq!(rejected_by_systemd.install_size(), 0, "{free:?} free");
-        }
-        assert_eq!(disk(DeviceFit::EnoughFreeSpace, 3, None).install_size(), 0);
+    fn status_with_free(partition_count: Option<i64>, free: Option<u64>) -> DiskStatus {
+        disk(
+            DeviceFit::EnoughFreeSpace,
+            partition_count,
+            Some(SIZE),
+            free,
+        )
+        .status()
     }
 
     #[test]
@@ -507,5 +484,47 @@ mod tests {
         assert_eq!(definitions_dir(false, None), REPART_DEFINITIONS_DIR);
         assert_eq!(definitions_dir(true, Some("/run/unencrypted.d")), REPART_DEFINITIONS_DIR);
         assert_eq!(definitions_dir(false, Some("/run/unencrypted.d")), "/run/unencrypted.d");
+    }
+
+    #[test]
+    fn disk_filled_by_an_earlier_install_has_insufficient_free_space() {
+        // systemd-repart reuses the old partitions, so systemd reports that the installation fits
+        for partition_count in [Some(6), None] {
+            for free in [35, 999] {
+                assert_eq!(
+                    status_with_free(partition_count, Some(free)),
+                    DiskStatus::InsufficientFreeSpace
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn disk_with_enough_or_unknown_free_space_offers_the_free_space() {
+        assert_eq!(
+            status_with_free(Some(3), Some(1000)),
+            DiskStatus::DataDetected
+        );
+        assert_eq!(status_with_free(Some(3), None), DiskStatus::DataDetected);
+        assert_eq!(status_with_free(Some(0), Some(35)), DiskStatus::Empty);
+        assert_eq!(status_with_free(Some(0), Some(5000)), DiskStatus::Empty);
+    }
+
+    #[test]
+    fn needed_size_is_only_given_if_setup_rejects_the_free_space() {
+        let rejected_by_setup = disk(DeviceFit::EnoughFreeSpace, Some(3), Some(SIZE), Some(999));
+        assert_eq!(rejected_by_setup.install_size(), 1000);
+
+        // systemd also needs space for partitions that the size doesn't count, so it could ask
+        // for less than what is already free
+        for free in [None, Some(35), Some(6000)] {
+            let rejected_by_systemd =
+                disk(DeviceFit::InsufficientFreeSpace, Some(3), Some(SIZE), free);
+            assert_eq!(rejected_by_systemd.install_size(), 0, "{free:?} free");
+        }
+        assert_eq!(
+            disk(DeviceFit::EnoughFreeSpace, Some(3), Some(SIZE), None).install_size(),
+            0
+        );
     }
 }
