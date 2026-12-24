@@ -155,8 +155,11 @@ mod tests {
 
     impl TestDir {
         fn new(name: &str) -> Self {
-            let dir =
-                std::env::temp_dir().join(format!("gnome-setup-{}-{name}", std::process::id()));
+            // The tests run in parallel, so don't share directories with those of other modules
+            let dir = std::env::temp_dir().join(format!(
+                "gnome-setup-{}-free-space-{name}",
+                std::process::id()
+            ));
             fs::create_dir_all(&dir).unwrap();
             Self(dir)
         }
