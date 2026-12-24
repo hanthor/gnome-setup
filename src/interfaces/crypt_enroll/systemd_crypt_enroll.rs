@@ -2,7 +2,9 @@
 
 use serde::{Deserialize, Serialize};
 use zlink::futures_util::Stream;
-use zlink::{proxy, ReplyError};
+use zlink::proxy;
+
+use crate::interfaces::MethodError;
 
 /// Proxy trait for calling methods on the interface.
 #[proxy("io.systemd.CryptEnroll")]
@@ -15,19 +17,19 @@ pub trait CryptEnroll {
         #[zlink(rename = "recoveryKey")] recovery_key: Option<&str>,
         #[zlink(rename = "unlockPassword")] unlock_password: Option<&str>,
         #[zlink(rename = "wipeSlots")] wipe_slots: Option<&[i64]>,
-    ) -> zlink::Result<Result<EnrollOutput<'_>, CryptEnrollError>>;
+    ) -> zlink::Result<Result<EnrollOutput<'_>, MethodError>>;
 
     /// Enumerate the keyslots currently enrolled in a LUKS2 volume, one per reply. Must be called with the 'more' flag.
     #[zlink(more)]
     async fn list_slots(
         &mut self,
         node: &str,
-    ) -> zlink::Result<impl Stream<Item = zlink::Result<Result<ListSlotsOutput, CryptEnrollError>>>>;
+    ) -> zlink::Result<impl Stream<Item = zlink::Result<Result<ListSlotsOutput, MethodError>>>>;
 
     /// Generate a password that can be enrolled as a recovery key.
     async fn make_recovery_key(
         &mut self,
-    ) -> zlink::Result<Result<MakeRecoveryKeyOutput<'_>, CryptEnrollError>>;
+    ) -> zlink::Result<Result<MakeRecoveryKeyOutput<'_>, MethodError>>;
 }
 
 /// Output parameters for the Enroll method.
@@ -72,20 +74,4 @@ pub enum EnrollMechanism {
     Fido2,
     /// A TPM2 device (not enrollable via this interface)
     Tpm2,
-}
-
-/// Errors that can occur in this interface.
-#[derive(Debug, Clone, PartialEq, ReplyError)]
-#[zlink(interface = "io.systemd.CryptEnroll")]
-pub enum CryptEnrollError {
-    /// The volume is managed by another subsystem (e.g. systemd-homed) and may not be enrolled into directly.
-    VolumeUnderForeignManagement,
-    /// A password is required to unlock the volume, but none was provided.
-    PasswordRequired,
-    /// The provided password did not unlock the volume.
-    PasswordIncorrect,
-    /// No matching FIDO2 device was found.
-    FidoDeviceNotFound,
-    /// The FIDO2 token was not interacted with in time.
-    FidoActionTimeout,
 }

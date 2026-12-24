@@ -2,6 +2,7 @@
 
 use std::ffi::OsString;
 use std::fs;
+use std::io;
 use std::os::unix::fs::FileTypeExt;
 use std::path::Path;
 
@@ -20,18 +21,11 @@ pub struct OverallProgress {
 
 impl OverallProgress {
     pub fn new(definitions: &Path) -> Self {
-        let mut partitions: Vec<(OsString, Option<u64>)> = fs::read_dir(definitions)
+        let partitions: Vec<(OsString, Option<u64>)> = definition_files(definitions)
+            .unwrap_or_default()
             .into_iter()
-            .flatten()
-            .flatten()
-            .filter(|entry| entry.path().extension().is_some_and(|ext| ext == "conf"))
-            .filter_map(|entry| {
-                let definition = fs::read_to_string(entry.path()).ok()?;
-                Some((entry.file_name(), copy_size(&definition)?))
-            })
+            .filter_map(|(name, definition)| Some((name, copy_size(&definition)?)))
             .collect();
-        // Repart handles the definitions sorted by file name
-        partitions.sort();
 
         // Without all sizes there is nothing to weight by, so count partitions
         let all_known = partitions.iter().all(|(_, size)| size.is_some());
@@ -69,18 +63,35 @@ impl OverallProgress {
     }
 }
 
+/// File name and content of the definitions, in the order repart handles them.
+pub fn definition_files(definitions: &Path) -> io::Result<Vec<(OsString, String)>> {
+    let mut files = Vec::new();
+    for entry in fs::read_dir(definitions)? {
+        let path = entry?.path();
+        if path.extension().is_some_and(|ext| ext == "conf") {
+            let name = path.file_name().unwrap_or_default().to_owned();
+            files.push((name, fs::read_to_string(&path)?));
+        }
+    }
+    files.sort();
+    Ok(files)
+}
+
+/// The value of `key` in a definition, unless it is empty.
+pub fn definition_value<'a>(definition: &'a str, key: &str) -> Option<&'a str> {
+    definition
+        .lines()
+        .filter_map(|line| line.split_once('='))
+        .filter(|(k, _)| k.trim() == key)
+        .map(|(_, value)| value.trim())
+        .next_back()
+        .filter(|value| !value.is_empty())
+}
+
 /// Returns `None` if repart doesn't copy blocks into the partition, and
 /// `Some(None)` if it does but the size is unknown.
 fn copy_size(definition: &str) -> Option<Option<u64>> {
-    let value = |key: &str| {
-        definition
-            .lines()
-            .filter_map(|line| line.split_once('='))
-            .filter(|(k, _)| k.trim() == key)
-            .map(|(_, value)| value.trim())
-            .next_back()
-            .filter(|value| !value.is_empty())
-    };
+    let value = |key| definition_value(definition, key);
 
     let source = value("CopyBlocks")?;
     let size = source_size(Path::new(source))
@@ -90,7 +101,7 @@ fn copy_size(definition: &str) -> Option<Option<u64>> {
 }
 
 /// Size of the file or block device `CopyBlocks=` refers to.
-fn source_size(source: &Path) -> Option<u64> {
+pub fn source_size(source: &Path) -> Option<u64> {
     // This also excludes `CopyBlocks=auto`
     if !source.is_absolute() {
         return None;
@@ -110,7 +121,7 @@ fn source_size(source: &Path) -> Option<u64> {
 }
 
 /// Parses a size like systemd does, with suffixes to the base of 1024.
-fn parse_size(size: &str) -> Option<u64> {
+pub fn parse_size(size: &str) -> Option<u64> {
     let size = size.strip_suffix('B').unwrap_or(size);
     let (number, shift) = match size.chars().next_back()? {
         'K' => (&size[..size.len() - 1], 10),

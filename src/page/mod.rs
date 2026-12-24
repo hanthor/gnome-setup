@@ -8,6 +8,8 @@ mod keyboard;
 mod language;
 mod prerelease;
 mod recovery_key;
+#[cfg(test)]
+mod test_widgets;
 mod welcome;
 
 pub use base::{BasePage, BasePageExt};

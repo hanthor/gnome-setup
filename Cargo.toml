@@ -22,6 +22,10 @@ async-io = "2.6.0"
 indexmap = "2.14.0"
 qrcode = { version = "0.14", default-features = false }
 
+[dev-dependencies]
+# For a mock of UDisks
+zbus = { version = "5.16", features = ["p2p"] }
+
 [dependencies.glib]
 version = "*"
 features = ["log"]

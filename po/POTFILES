@@ -19,6 +19,7 @@ src/page/language/page.blp
 src/page/language/page.rs
 src/page/language/picker.blp
 src/page/prerelease/page.blp
+src/page/recovery_key/mod.rs
 src/page/recovery_key/recovery_key_page.blp
 src/page/welcome/page.blp
 src/window.blp

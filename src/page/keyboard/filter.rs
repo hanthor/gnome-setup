@@ -115,32 +115,32 @@ mod tests {
         change.get().expect("set_query should emit `changed`")
     }
 
-    #[test]
+    #[gtk::test]
     fn first_query_is_more_strict() {
         assert_eq!(last_change(&["fr"]), gtk::FilterChange::MoreStrict);
     }
 
-    #[test]
+    #[gtk::test]
     fn extending_the_query_is_more_strict() {
         assert_eq!(last_change(&["fr", "fre"]), gtk::FilterChange::MoreStrict);
     }
 
-    #[test]
+    #[gtk::test]
     fn shortening_the_query_is_less_strict() {
         assert_eq!(last_change(&["fre", "fr"]), gtk::FilterChange::LessStrict);
     }
 
-    #[test]
+    #[gtk::test]
     fn clearing_the_query_is_less_strict() {
         assert_eq!(last_change(&["fre", ""]), gtk::FilterChange::LessStrict);
     }
 
-    #[test]
+    #[gtk::test]
     fn unrelated_query_is_different() {
         assert_eq!(last_change(&["fre", "deu"]), gtk::FilterChange::Different);
     }
 
-    #[test]
+    #[gtk::test]
     fn empty_query_matches_everything() {
         let filter = KeyboardFilter::default();
         let keyboard = Keyboard::new("xkb:us::eng", "English (US)", "us", "");
@@ -148,7 +148,7 @@ mod tests {
         assert!(filter.match_(&keyboard));
     }
 
-    #[test]
+    #[gtk::test]
     fn every_query_token_must_prefix_a_keyboard_token() {
         let filter = KeyboardFilter::default();
         let keyboard = Keyboard::new("xkb:us:dvorak:eng", "English (Dvorak)", "us", "dvorak");
