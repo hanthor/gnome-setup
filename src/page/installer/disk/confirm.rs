@@ -2,6 +2,7 @@
 
 use adw::prelude::*;
 
+use formatx::formatx;
 use gettextrs::gettext;
 
 use crate::models::disk::Disk;
@@ -93,14 +94,29 @@ fn base_surprise_dialog() -> adw::AlertDialog {
     dialog
 }
 
-pub async fn insufficient_wipe(parent: &impl IsA<gtk::Widget>, disk: &Disk) -> bool {
-    let dialog = base_surprise_dialog();
-    dialog.set_heading(Some(&gettext("Insufficient Free Space")));
+fn insufficient_wipe_body(disk: &Disk) -> String {
     // TRANSLATORS: This appears in a dialog immediately before wiping the disk and installing the
     //              OS if the selected disk has some free space but not enough. The user didn't
     //              actively choose to wipe the disk; this dialog is Setup informing the user that
     //              this is their only option given the current state of the disks
-    dialog.set_body(&format!("{}\n\n{}", disk_line(disk), gettext("There is not enough free space on the selected disk to install the operating system to. <b>Proceeding will fully erase all software, documents, and data from the disk.</b> Continue with installation?")));
+    let warning = gettext("There is not enough free space on the selected disk to install the operating system to. <b>Proceeding will fully erase all software, documents, and data from the disk.</b> Continue with installation?");
+
+    let mut body = format!("{}\n\n{warning}", disk_line(disk));
+    if disk.install_size() > 0 {
+        let size = glib::format_size(disk.install_size() as u64);
+        // TRANSLATORS: {size} is an amount of disk space, e.g. 9.2 GB
+        let needed = gettext("Installing to free space needs at least {size} in one piece.");
+        body.push_str("\n\n");
+        body.push_str(&formatx!(needed, size = size).expect("Proper translated format string"));
+    }
+
+    body
+}
+
+pub async fn insufficient_wipe(parent: &impl IsA<gtk::Widget>, disk: &Disk) -> bool {
+    let dialog = base_surprise_dialog();
+    dialog.set_heading(Some(&gettext("Insufficient Free Space")));
+    dialog.set_body(&insufficient_wipe_body(disk));
     dialog.choose_future(parent).await == "confirm"
 }
 
@@ -113,4 +129,24 @@ pub async fn full_wipe(parent: &impl IsA<gtk::Widget>, disk: &Disk) -> bool {
     //              option given the current state of the disks
     dialog.set_body(&format!("{}\n\n{}", disk_line(disk), gettext("The selected disk has no free space to install the operating system to. <b>Proceeding will fully erase all software, documents, and data from the disk.</b> Continue with installation?")));
     dialog.choose_future(parent).await == "confirm"
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn insufficient_wipe_says_how_much_space_is_needed() {
+        let disk: Disk = glib::Object::builder()
+            .property("node", "/dev/sda")
+            .property("size", 68_700_000_000_i64)
+            .property("install-size", 9_000_000_000_i64)
+            .build();
+        let needed = glib::format_size(9_000_000_000).to_string();
+        assert!(insufficient_wipe_body(&disk).contains(&needed));
+
+        // The size isn't always known
+        disk.set_install_size(0);
+        assert!(!insufficient_wipe_body(&disk).contains(&glib::format_size(0).to_string()));
+    }
 }

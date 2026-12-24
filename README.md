@@ -65,7 +65,8 @@ cargo test
 ```
 
 `meson test` runs the data validation tests (desktop file, AppStream
-metadata, GSettings schema; see `data/meson.build`). The Rust unit tests
+metadata, GSettings schema; see `data/meson.build`), and checks the polkit
+rules if `node` is available. The Rust unit tests
 (disk, installer, locale, keyboard, search filters) run separately with `cargo test` at
 the repo root. Like the first build, the first `cargo test` run needs network
 access for the `gnome-desktop` git dependency. Some of them show windows, so they
@@ -107,6 +108,17 @@ Setup uses the distro's name and logo extensively, so define those there.
 
 Setup will also use `os-release` to determine if the distro is pre-release or
 experimental software, and warn the user accordingly.
+
+## Live session account
+
+On live media, `data/20-gnome-setup.rules` lets the live session account run the
+installer and enroll disk encryption keys without a password. The account name
+is the `LIVE_USER` variable in that file (`liveuser` by default). If your live
+image logs in to a different account, change it to match, or the installer will
+ask for authentication when started from the live session.
+
+On live media only, the same account and Setup itself may also open disks through
+UDisks, to wipe the encrypted volume a failed installation leaves behind.
 
 ## EULA
 

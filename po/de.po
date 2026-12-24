@@ -147,6 +147,13 @@ msgstr ""
 "werden alle Programme, Dokumente und Daten auf dem Datenträger vollständig "
 "gelöscht.</b> Mit der Installation fortfahren?"
 
+#. TRANSLATORS: {size} is an amount of disk space, e.g. 9.2 GB
+#: src/page/installer/disk/confirm.rs:108
+msgid "Installing to free space needs at least {size} in one piece."
+msgstr ""
+"Für die Installation in freien Speicherplatz werden mindestens {size} am "
+"Stück benötigt."
+
 #: src/page/installer/disk/confirm.rs:109
 msgid "Disk is Full"
 msgstr "Datenträger ist voll"

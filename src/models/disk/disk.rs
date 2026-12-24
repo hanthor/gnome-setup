@@ -77,6 +77,9 @@ mod imp {
         size: Cell<i64>,
         #[property(get, set)]
         min_disk_size: Cell<i64>,
+        /// The free space an installation needs at least, or 0 if unknown
+        #[property(get, set)]
+        install_size: Cell<i64>,
 
         #[property(get, set, builder(DiskStatus::Empty))]
         status: Cell<DiskStatus>,
