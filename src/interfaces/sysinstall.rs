@@ -507,6 +507,7 @@ mod tests {
         );
         assert_eq!(status_with_free(Some(3), None), DiskStatus::DataDetected);
         assert_eq!(status_with_free(Some(0), Some(35)), DiskStatus::Empty);
+        assert_eq!(status_with_free(Some(0), Some(5000)), DiskStatus::Empty);
     }
 
     #[test]
