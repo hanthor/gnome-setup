@@ -1,0 +1,700 @@
+# German translation for gnome-setup.
+# This file is distributed under the same license as the gnome-setup package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: gnome-setup\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-23 18:47+0000\n"
+"PO-Revision-Date: 2026-12-23 18:47+0000\n"
+"Last-Translator: Automatically generated\n"
+"Language-Team: German\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: data/org.gnome.Setup.desktop.in:2 src/window.blp:10
+msgid "Setup"
+msgstr "Einrichtung"
+
+#: data/org.gnome.Setup.metainfo.xml.in:7
+msgid "No description"
+msgstr "Keine Beschreibung"
+
+#: src/models/disk/disk.rs:161 src/models/disk/disk.rs:281
+msgid "This disk is fully empty"
+msgstr "Dieser Datenträger ist vollständig leer"
+
+#: src/models/disk/disk.rs:163 src/models/disk/disk.rs:286
+msgid "This disk contains existing data"
+msgstr "Dieser Datenträger enthält vorhandene Daten"
+
+#: src/page/base.blp:25 src/page/base.blp:28
+msgid "Back"
+msgstr "Zurück"
+
+#: src/page/base.blp:80
+msgid "_Next"
+msgstr "_Weiter"
+
+#: src/page/base.blp:103 src/page/base.blp:109
+msgid "Next"
+msgstr "Weiter"
+
+#: src/page/done/done_page.blp:6 src/page/recovery_key/recovery_key_page.blp:6
+#: src/page/recovery_key/recovery_key_page.blp:99
+msgid "Done"
+msgstr "Fertig"
+
+#: src/page/done/done_page.blp:12
+msgid "Installation Complete!"
+msgstr "Installation abgeschlossen!"
+
+#: src/page/done/done_page.blp:13
+msgid ""
+"{os_name} has been installed to this device. Reboot now to start using "
+"{os_name} or continue to test in this evaluation environment."
+msgstr ""
+"{os_name} wurde auf diesem Gerät installiert. Starten Sie jetzt neu, um "
+"{os_name} zu verwenden, oder testen Sie in dieser Testumgebung weiter."
+
+#: src/page/done/done_page.blp:14
+msgid ""
+"{os_name} has been installed to this device. Reboot now to start using "
+"{os_name}"
+msgstr ""
+"{os_name} wurde auf diesem Gerät installiert. Starten Sie jetzt neu, um "
+"{os_name} zu verwenden"
+
+#: src/page/done/done_page.blp:24
+msgid "_Not Now"
+msgstr "_Nicht jetzt"
+
+#: src/page/done/done_page.blp:31
+msgid "_Reboot"
+msgstr "Neu _starten"
+
+#: src/page/eula/page.blp:5
+msgid "Terms of Use"
+msgstr "Nutzungsbedingungen"
+
+#: src/page/eula/page.blp:20
+msgid "I have read and accept the Terms of Use"
+msgstr "Ich habe die Nutzungsbedingungen gelesen und akzeptiere sie"
+
+#: src/page/installer/disk/confirm.rs:14
+msgid "Disk"
+msgstr "Datenträger"
+
+#: src/page/installer/disk/confirm.rs:22
+msgid "Begin Installation?"
+msgstr "Installation beginnen?"
+
+#: src/page/installer/disk/confirm.rs:28 src/page/installer/disk/confirm.rs:66
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#. TRANSLATORS: This appears in a dialog immediately before performing a nondestructive installation,
+#. in other words either the disk is empty or we won't destroy any data
+#: src/page/installer/disk/confirm.rs:38
+msgid ""
+"Once the installation begins, the changes to the selected disk are "
+"irreversible. Continue with installation?"
+msgstr ""
+"Sobald die Installation beginnt, können die Änderungen am ausgewählten "
+"Datenträger nicht mehr rückgängig gemacht werden. Mit der Installation "
+"fortfahren?"
+
+#: src/page/installer/disk/confirm.rs:40
+msgid "Install"
+msgstr "Installieren"
+
+#. TRANSLATORS: This appears in a dialog immediately before wiping the disk and installing the
+#. OS. The user explicitly chose to wipe the disk before this dialog appears.
+#: src/page/installer/disk/confirm.rs:51
+msgid ""
+"Once the installation begins, the changes to the selected disk are "
+"irreversible. <b>Proceeding will fully erase all software, documents, and "
+"data from the disk.</b> Continue with installation?"
+msgstr ""
+"Sobald die Installation beginnt, können die Änderungen am ausgewählten "
+"Datenträger nicht mehr rückgängig gemacht werden. <b>Wenn Sie fortfahren, "
+"werden alle Programme, Dokumente und Daten auf dem Datenträger vollständig "
+"gelöscht.</b> Mit der Installation fortfahren?"
+
+#: src/page/installer/disk/confirm.rs:53 src/page/installer/disk/confirm.rs:68
+msgid "Erase and Install"
+msgstr "Löschen und installieren"
+
+#: src/page/installer/disk/confirm.rs:98
+msgid "Insufficient Free Space"
+msgstr "Nicht genügend freier Speicherplatz"
+
+#. TRANSLATORS: This appears in a dialog immediately before wiping the disk and installing the
+#. OS if the selected disk has some free space but not enough. The user didn't
+#. actively choose to wipe the disk; this dialog is Setup informing the user that
+#. this is their only option given the current state of the disks
+#: src/page/installer/disk/confirm.rs:103
+msgid ""
+"There is not enough free space on the selected disk to install the operating "
+"system to. <b>Proceeding will fully erase all software, documents, and data "
+"from the disk.</b> Continue with installation?"
+msgstr ""
+"Auf dem ausgewählten Datenträger ist nicht genügend freier Speicherplatz "
+"vorhanden, um das Betriebssystem zu installieren. <b>Wenn Sie fortfahren, "
+"werden alle Programme, Dokumente und Daten auf dem Datenträger vollständig "
+"gelöscht.</b> Mit der Installation fortfahren?"
+
+#: src/page/installer/disk/confirm.rs:109
+msgid "Disk is Full"
+msgstr "Datenträger ist voll"
+
+#. TRANSLATORS: This appears in a dialog immediately before wiping the disk and installing the
+#. OS if the selected disk has no free space. The user didn't actively choose to
+#. wipe the disk; this dialog is Setup informing the user that this is their only
+#. option given the current state of the disks
+#: src/page/installer/disk/confirm.rs:114
+msgid ""
+"The selected disk has no free space to install the operating system to. "
+"<b>Proceeding will fully erase all software, documents, and data from the "
+"disk.</b> Continue with installation?"
+msgstr ""
+"Auf dem ausgewählten Datenträger ist kein freier Speicherplatz vorhanden, um "
+"das Betriebssystem zu installieren. <b>Wenn Sie fortfahren, werden alle "
+"Programme, Dokumente und Daten auf dem Datenträger vollständig gelöscht.</b> "
+"Mit der Installation fortfahren?"
+
+#: src/page/installer/disk/disk_row.rs:113
+msgid "Disk Has Insufficient Free Space"
+msgstr "Datenträger hat nicht genügend freien Speicherplatz"
+
+#: src/page/installer/disk/disk_row.rs:114
+msgid ""
+"This disk does not have enough free space for an installation. Setup will "
+"only offer to use the entire disk during installation."
+msgstr ""
+"Dieser Datenträger hat nicht genügend freien Speicherplatz für eine "
+"Installation. Bei der Installation wird nur angeboten, den gesamten "
+"Datenträger zu verwenden."
+
+#: src/page/installer/disk/disk_row.rs:117
+msgid "Disk Is Full"
+msgstr "Datenträger ist voll"
+
+#: src/page/installer/disk/disk_row.rs:118
+msgid ""
+"This disk is full or has very limit free space available. Setup will only "
+"offer to use the entire disk during installation."
+msgstr ""
+"Dieser Datenträger ist voll oder hat nur sehr wenig freien Speicherplatz. "
+"Bei der Installation wird nur angeboten, den gesamten Datenträger zu "
+"verwenden."
+
+#: src/page/installer/disk/disk_row.rs:121
+msgid "Disk Has Unsupported Partition Table"
+msgstr "Datenträger hat eine nicht unterstützte Partitionstabelle"
+
+#: src/page/installer/disk/disk_row.rs:122
+msgid ""
+"This disk has an unsupported partition table. Only GTP is supported by Setup."
+msgstr ""
+"Dieser Datenträger hat eine nicht unterstützte Partitionstabelle. Nur GPT "
+"wird unterstützt."
+
+#: src/page/installer/disk/disk_row.rs:128
+msgid "Disk Too Small"
+msgstr "Datenträger zu klein"
+
+#: src/page/installer/disk/disk_row.rs:129
+#, rust-format
+msgid ""
+"This disk cannot be used by Setup to perform  an installation of {os_name} "
+"as it requires at least {min_disk_size} GB of available space."
+msgstr ""
+"Dieser Datenträger kann nicht für die Installation von {os_name} verwendet "
+"werden, da mindestens {min_disk_size} GB verfügbarer Speicherplatz benötigt "
+"werden."
+
+#: src/page/installer/disk/disk_row.rs:143
+msgid "Warning"
+msgstr "Warnung"
+
+#: src/page/installer/disk/disk_row.rs:149
+msgid "More Information"
+msgstr "Weitere Informationen"
+
+#: src/page/installer/disk/rst.blp:6
+msgid "Intel RST"
+msgstr "Intel RST"
+
+#: src/page/installer/disk/rst.blp:13
+msgid "Unsupported Disk Configuration"
+msgstr "Nicht unterstützte Datenträgerkonfiguration"
+
+#: src/page/installer/disk/rst.blp:14
+msgid ""
+"Setup has detected that this device is using Intel Rapid Storage Technology "
+"(RST), which may interfere with Setup's ability to detect and display disks "
+"for installation. If the disk you want to install to is missing from the "
+"list in the next step, you may need to reconfigure Intel RST in the device's "
+"firmware settings."
+msgstr ""
+"Dieses Gerät verwendet Intel Rapid Storage Technology (RST). Dadurch werden "
+"Datenträger für die Installation möglicherweise nicht erkannt oder "
+"angezeigt. Falls der gewünschte Datenträger im nächsten Schritt in der Liste "
+"fehlt, müssen Sie Intel RST eventuell in den Firmware-Einstellungen des "
+"Geräts umkonfigurieren."
+
+#: src/page/installer/disk/select.blp:6
+msgid "Disk Selection"
+msgstr "Datenträgerauswahl"
+
+#: src/page/installer/disk/select.blp:27
+msgid "Unusable Disks"
+msgstr "Nicht verwendbare Datenträger"
+
+#: src/page/installer/disk/select.blp:44
+msgid "_Power Off"
+msgstr "_Ausschalten"
+
+#: src/page/installer/disk/select.rs:139
+msgid "Select a Disk"
+msgstr "Datenträger auswählen"
+
+#: src/page/installer/disk/select.rs:141
+msgid ""
+"Select the disk to install the operating system to. <b>Make sure any "
+"important documents and files have been backed up.</b>"
+msgstr ""
+"Wählen Sie den Datenträger aus, auf dem das Betriebssystem installiert "
+"werden soll. <b>Vergewissern Sie sich, dass alle wichtigen Dokumente und "
+"Dateien gesichert wurden.</b>"
+
+#: src/page/installer/disk/select.rs:146
+msgid "No Usable Disks Detected"
+msgstr "Keine verwendbaren Datenträger erkannt"
+
+#: src/page/installer/disk/select.rs:148
+msgid ""
+"Setup could not detect any disks that are suitable to install the operating "
+"system to. Make sure that all disks are properly connected and meet the "
+"minimum requirements for Setup, and that the device's firmware is configured "
+"correctly."
+msgstr ""
+"Es wurden keine Datenträger erkannt, auf denen das Betriebssystem "
+"installiert werden kann. Vergewissern Sie sich, dass alle Datenträger "
+"richtig angeschlossen sind und die Mindestanforderungen erfüllen und dass "
+"die Firmware des Geräts korrekt konfiguriert ist."
+
+#: src/page/installer/disk/wipe_or_free.blp:6
+#: src/page/installer/disk/wipe_or_free.blp:10
+msgid "Existing Data Found"
+msgstr "Vorhandene Daten gefunden"
+
+#: src/page/installer/disk/wipe_or_free.blp:31
+msgid "Install to Free Space"
+msgstr "In freien Speicherplatz installieren"
+
+#: src/page/installer/disk/wipe_or_free.blp:32
+msgid "Use free space on the disk for installation, preserving data"
+msgstr ""
+"Freien Speicherplatz auf dem Datenträger für die Installation verwenden und "
+"Daten beibehalten"
+
+#: src/page/installer/disk/wipe_or_free.blp:42
+msgid "Use Entire Disk"
+msgstr "Gesamten Datenträger verwenden"
+
+#: src/page/installer/disk/wipe_or_free.blp:43
+msgid "Fully <b>erase all data</b> on disk and do a fresh installation"
+msgstr ""
+"<b>Alle Daten</b> auf dem Datenträger vollständig <b>löschen</b> und neu "
+"installieren"
+
+#: src/page/installer/disk/wipe_or_free.blp:49
+msgid "Start _Installation"
+msgstr "_Installation starten"
+
+#: src/page/installer/install/install_page.blp:6
+#: src/page/installer/install/install_page.blp:12
+msgid "Installing {os_name}"
+msgstr "{os_name} wird installiert"
+
+#: src/page/installer/install/mod.rs:129
+msgid "Getting Warmed Up..."
+msgstr "Vorbereitung läuft …"
+
+#: src/page/installer/install/mod.rs:133
+msgid "Minimizing"
+msgstr "Minimieren"
+
+#: src/page/installer/install/mod.rs:137
+msgid "Placing"
+msgstr "Platzieren"
+
+#: src/page/installer/install/mod.rs:141
+msgid "Wiping disk"
+msgstr "Datenträger wird gelöscht"
+
+#: src/page/installer/install/mod.rs:145
+msgid "Wiping Partition"
+msgstr "Partition wird gelöscht"
+
+#: src/page/installer/install/mod.rs:152
+#, rust-format
+msgid "Copying Partition ({percent}%)"
+msgstr "Partition wird kopiert ({percent} %)"
+
+#: src/page/installer/install/mod.rs:158
+msgid "Formatting Partition"
+msgstr "Partition wird formatiert"
+
+#: src/page/installer/install/mod.rs:162
+msgid "Adjusting Partition"
+msgstr "Partition wird angepasst"
+
+#: src/page/installer/install/mod.rs:166
+msgid "Writing Partition Table"
+msgstr "Partitionstabelle wird geschrieben"
+
+#: src/page/installer/install/mod.rs:170
+msgid "Installing Bootloader"
+msgstr "Bootloader wird installiert"
+
+#: src/page/installer/install/mod.rs:174
+msgid "Finished"
+msgstr "Abgeschlossen"
+
+#: src/page/keyboard/page.blp:6
+msgid "Keyboard Layout"
+msgstr "Tastaturbelegung"
+
+#: src/page/keyboard/picker.blp:11
+msgid "Search keyboards"
+msgstr "Tastaturbelegungen suchen"
+
+#: src/page/keyboard/picker.blp:23 src/page/language/picker.blp:23
+msgid "No Results Found"
+msgstr "Keine Ergebnisse gefunden"
+
+#: src/page/keyboard/picker.blp:24 src/page/language/picker.blp:24
+msgid "Try a different search"
+msgstr "Versuchen Sie eine andere Suche"
+
+#: src/page/language/page.blp:6
+msgid "Language"
+msgstr "Sprache"
+
+#: src/page/language/page.rs:95 src/page/welcome/page.blp:7
+msgid "Welcome"
+msgstr "Willkommen"
+
+#: src/page/language/picker.blp:11
+msgid "Search languages"
+msgstr "Sprachen suchen"
+
+#: src/page/prerelease/page.blp:6
+msgid "Disclaimer"
+msgstr "Haftungsausschluss"
+
+#: src/page/prerelease/page.blp:12
+msgid "Experimental Software"
+msgstr "Experimentelle Software"
+
+#: src/page/prerelease/page.blp:12
+msgid "Pre-release Software"
+msgstr "Vorabversion"
+
+#: src/page/prerelease/page.blp:14
+msgid ""
+"This is an experimental build of {os_name}, built to test new features that "
+"are still in development. Breaking changes and data loss are likely. We "
+"provide no stability or security guarantees. Do not store any important "
+"data. Do not use in a production environment."
+msgstr ""
+"Dies ist eine experimentelle Version von {os_name}, mit der neue, noch in "
+"Entwicklung befindliche Funktionen getestet werden. Inkompatible Änderungen "
+"und Datenverlust sind wahrscheinlich. Wir geben keine Garantien für "
+"Stabilität oder Sicherheit. Speichern Sie keine wichtigen Daten. Nicht in "
+"einer Produktivumgebung verwenden."
+
+#: src/page/prerelease/page.blp:15
+msgid ""
+"This is a pre-release build of {os_name}. Please be aware that breaking "
+"changes may still occur. You may need to manually migrate data after such a "
+"change. We provide no stability or security guarantees. Back up all "
+"important data. Do not use in a production environment."
+msgstr ""
+"Dies ist eine Vorabversion von {os_name}. Bitte beachten Sie, dass es noch "
+"zu inkompatiblen Änderungen kommen kann. Danach müssen Sie Daten eventuell "
+"manuell migrieren. Wir geben keine Garantien für Stabilität oder Sicherheit. "
+"Sichern Sie alle wichtigen Daten. Nicht in einer Produktivumgebung verwenden."
+
+#: src/page/prerelease/page.blp:24
+msgid "Experimental Feature(s)"
+msgstr "Experimentelle Funktion(en)"
+
+#: src/page/recovery_key/recovery_key_page.blp:12
+msgid "Back Up Recovery Key"
+msgstr "Wiederherstellungsschlüssel sichern"
+
+#: src/page/recovery_key/recovery_key_page.blp:13
+msgid ""
+"Write down or save this secret recovery key to a secure location, such as on "
+"paper in your safe or in a password manager."
+msgstr ""
+"Notieren oder speichern Sie diesen geheimen Wiederherstellungsschlüssel an "
+"einem sicheren Ort, zum Beispiel auf Papier in Ihrem Tresor oder in einer "
+"Passwortverwaltung."
+
+#: src/page/recovery_key/recovery_key_page.blp:28
+msgid "Recovery Key"
+msgstr "Wiederherstellungsschlüssel"
+
+#: src/page/recovery_key/recovery_key_page.blp:38
+msgid "Show QR Code for Recovery Key"
+msgstr "QR-Code für den Wiederherstellungsschlüssel anzeigen"
+
+#: src/page/recovery_key/recovery_key_page.blp:52
+msgid "I backed up my recovery key"
+msgstr "Ich habe meinen Wiederherstellungsschlüssel gesichert"
+
+#: src/page/recovery_key/recovery_key_page.blp:56
+msgid "_Done"
+msgstr "_Fertig"
+
+#: src/page/recovery_key/recovery_key_page.blp:67
+msgid "QR Code"
+msgstr "QR-Code"
+
+#: src/page/recovery_key/recovery_key_page.blp:87
+msgid "Scan to Back Up"
+msgstr "Zum Sichern scannen"
+
+#: src/page/recovery_key/recovery_key_page.blp:92
+msgid "Scan this code with your phone and store the key in a password manager"
+msgstr ""
+"Scannen Sie diesen Code mit Ihrem Telefon und speichern Sie den Schlüssel in "
+"einer Passwortverwaltung"
+
+#: src/page/welcome/page.blp:7
+msgid "Try or Install?"
+msgstr "Testen oder installieren?"
+
+#: src/page/welcome/page.blp:10
+msgid "Welcome {os_name}"
+msgstr "Willkommen bei {os_name}"
+
+#: src/page/welcome/page.blp:11
+msgid "You can start an installation while you continue testing {os_name}"
+msgstr ""
+"Sie können eine Installation starten, während Sie {os_name} weiter testen"
+
+#: src/page/welcome/page.blp:12
+msgid ""
+"You can try {os_name} in a temporary environment before you install, or you "
+"can start an installation right away."
+msgstr ""
+"Sie können {os_name} vor der Installation in einer temporären Umgebung "
+"testen oder sofort mit der Installation beginnen."
+
+#: src/page/welcome/page.blp:21
+msgid "_Try {os_name}"
+msgstr "{os_name} _testen"
+
+#. TODO: If we get a better role above, probably drop this?
+#: src/page/welcome/page.blp:27
+msgid ""
+"Try out the operating system in a temporary environment before you install"
+msgstr ""
+"Das Betriebssystem vor der Installation in einer temporären Umgebung testen"
+
+#: src/page/welcome/page.blp:32
+msgid "_Install Now"
+msgstr "Jetzt _installieren"
+
+# Used on the bluefin branch only
+#: src/models/disk/disk.rs
+msgid "Unknown Disk"
+msgstr "Unbekannter Datenträger"
+
+# Used on the bluefin branch only
+#: src/page/installer/disk/confirm.rs
+msgid "The disk will be encrypted, and you will need to save a recovery key."
+msgstr ""
+"Der Datenträger wird verschlüsselt und Sie müssen einen "
+"Wiederherstellungsschlüssel speichern."
+
+# Used on the bluefin branch only
+#: src/page/installer/disk/confirm.rs
+msgid "The disk will not be encrypted."
+msgstr "Der Datenträger wird nicht verschlüsselt."
+
+# Used on the bluefin branch only
+#: src/page/installer/disk/select.blp
+msgid "Encrypt Disk"
+msgstr "Datenträger verschlüsseln"
+
+# Used on the bluefin branch only
+#: src/page/installer/disk/select.rs
+msgid ""
+"Protects your files if this device is lost or stolen. A recovery key is "
+"shown after the installation, which you must save."
+msgstr ""
+"Schützt Ihre Dateien, falls dieses Gerät verloren geht oder gestohlen wird. "
+"Nach der Installation wird ein Wiederherstellungsschlüssel angezeigt, den "
+"Sie speichern müssen."
+
+# Used on the bluefin branch only
+#: src/page/installer/disk/select.rs
+msgid ""
+"Protects your files if this device is lost or stolen. You choose a "
+"passphrase to unlock the disk at startup, and a recovery key is shown after "
+"the installation, which you must save."
+msgstr ""
+"Schützt Ihre Dateien, falls dieses Gerät verloren geht oder gestohlen wird. "
+"Sie wählen eine Passphrase, mit der der Datenträger beim Start entsperrt "
+"wird. Nach der Installation wird ein Wiederherstellungsschlüssel angezeigt, "
+"den Sie speichern müssen."
+
+# Used on the bluefin branch only
+#: src/page/installer/install/mod.rs
+msgid "Installation Failed"
+msgstr "Installation fehlgeschlagen"
+
+# Used on the bluefin branch only
+#: src/page/passphrase/mod.rs
+msgid "The passphrases do not match."
+msgstr "Die Passphrasen stimmen nicht überein."
+
+# Used on the bluefin branch only
+#: src/page/passphrase/mod.rs
+msgid "The passphrase could not be set."
+msgstr "Die Passphrase konnte nicht festgelegt werden."
+
+# Used on the bluefin branch only
+#: src/page/passphrase/page.blp
+msgid "Disk Passphrase"
+msgstr "Datenträger-Passphrase"
+
+# Used on the bluefin branch only
+#: src/page/passphrase/page.blp
+msgid "Choose a Disk Passphrase"
+msgstr "Datenträger-Passphrase wählen"
+
+# Used on the bluefin branch only
+#: src/page/passphrase/page.blp
+msgid ""
+"This computer has no security chip (TPM) to unlock its disk automatically. "
+"Enter this passphrase each time {os_name} starts. The recovery key on the "
+"next page unlocks the disk too."
+msgstr ""
+"Dieser Computer hat keinen Sicherheitschip (TPM), der den Datenträger "
+"automatisch entsperrt. Geben Sie diese Passphrase bei jedem Start von "
+"{os_name} ein. Auch der Wiederherstellungsschlüssel auf der nächsten Seite "
+"entsperrt den Datenträger."
+
+# Used on the bluefin branch only
+#: src/page/passphrase/page.blp
+msgid "Passphrase"
+msgstr "Passphrase"
+
+# Used on the bluefin branch only
+#: src/page/passphrase/page.blp
+msgid "Confirm Passphrase"
+msgstr "Passphrase bestätigen"
+
+# Used on the bluefin branch only
+#: src/page/recovery_key/mod.rs
+msgid "Could not generate a recovery key. Setup cannot continue."
+msgstr ""
+"Es konnte kein Wiederherstellungsschlüssel erzeugt werden. Die Einrichtung "
+"kann nicht fortgesetzt werden."
+
+# Used on the bluefin branch only
+#: src/page/recovery_key/mod.rs
+#, rust-format
+msgid "Group {number}: {letters}"
+msgstr "Gruppe {number}: {letters}"
+
+# Used on the bluefin branch only
+#: src/page/recovery_key/mod.rs
+msgid "Recovery key copied"
+msgstr "Wiederherstellungsschlüssel kopiert"
+
+# Used on the bluefin branch only
+#: src/page/recovery_key/mod.rs
+msgid "Copied"
+msgstr "Kopiert"
+
+# Used on the bluefin branch only
+#: src/page/recovery_key/mod.rs
+msgid "_Copy"
+msgstr "_Kopieren"
+
+# Used on the bluefin branch only
+#: src/page/recovery_key/mod.rs
+msgid "Save Recovery Key"
+msgstr "Wiederherstellungsschlüssel speichern"
+
+# Used on the bluefin branch only
+#: src/page/recovery_key/mod.rs
+msgid ""
+"This recovery key unlocks the encrypted disk when nothing else can. Keep it "
+"in a safe place."
+msgstr ""
+"Dieser Wiederherstellungsschlüssel entsperrt den verschlüsselten "
+"Datenträger, wenn nichts anderes funktioniert. Bewahren Sie ihn an einem "
+"sicheren Ort auf."
+
+# Used on the bluefin branch only
+#: src/page/recovery_key/mod.rs
+msgid "Recovery key saved"
+msgstr "Wiederherstellungsschlüssel gespeichert"
+
+# Used on the bluefin branch only
+#: src/page/recovery_key/mod.rs
+msgid "The recovery key could not be saved to that file."
+msgstr ""
+"Der Wiederherstellungsschlüssel konnte nicht in dieser Datei gespeichert "
+"werden."
+
+# Used on the bluefin branch only
+#: src/page/recovery_key/mod.rs
+msgid ""
+"The recovery key could not be set up. Keep your backup and do not restart "
+"yet."
+msgstr ""
+"Der Wiederherstellungsschlüssel konnte nicht eingerichtet werden. Behalten "
+"Sie Ihre Sicherung und starten Sie noch nicht neu."
+
+# Used on the bluefin branch only
+#: src/page/recovery_key/recovery_key_page.blp
+msgid "Recovery Key QR Code"
+msgstr "QR-Code des Wiederherstellungsschlüssels"
+
+# Used on the bluefin branch only
+#: src/page/recovery_key/recovery_key_page.blp
+msgid "Scan this code with your phone to store the key in a password manager."
+msgstr ""
+"Scannen Sie diesen Code mit Ihrem Telefon, um den Schlüssel in einer "
+"Passwortverwaltung zu speichern."
+
+# Used on the bluefin branch only
+#: src/page/recovery_key/recovery_key_page.blp
+msgid "Copy the recovery key to the clipboard"
+msgstr "Den Wiederherstellungsschlüssel in die Zwischenablage kopieren"
+
+# Used on the bluefin branch only
+#: src/page/recovery_key/recovery_key_page.blp
+msgid "_Save to File…"
+msgstr "In Datei _speichern …"
+
+# Used on the bluefin branch only
+#: src/page/recovery_key/recovery_key_page.blp
+msgid "Save the recovery key to a text file, for example on a USB drive"
+msgstr ""
+"Den Wiederherstellungsschlüssel in einer Textdatei speichern, zum Beispiel "
+"auf einem USB-Laufwerk"

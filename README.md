@@ -73,6 +73,13 @@ So far, this has been developed as a prototype under the STF grant. Only the
 installer portions of this project are planned under the STF grant. Eventually,
 with more time and funding, we will implement the initial-setup too.
 
+# Translations
+
+`cargo test --test translations` checks that `po/POTFILES` lists every source
+file with translatable strings, that the German catalog covers all of them and
+that the catalogs are valid. It needs the gettext tools (`msgfmt`, `xgettext`,
+`msgcmp`).
+
 # Distro Customization
 
 Setup tries to customize itself based on the distro and environment available
