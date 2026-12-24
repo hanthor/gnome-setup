@@ -36,6 +36,9 @@
 > 11. installer: Don't offer free space on a disk whose largest free region is
 >     too small for the new partitions, e.g. one filled by an earlier install,
 >     and say how much is needed; not on `for-upstream`
+> 12. installer: Show overall, size-weighted progress across partitions, and
+>     keep systemd-sysinstall's repeated progress line out of the journal; not
+>     on `for-upstream`
 >
 > **For upstream review:** the same series, one change per commit on top of
 > upstream `main`, is on the
@@ -75,6 +78,20 @@ use it.
 So far, this has been developed as a prototype under the STF grant. Only the
 installer portions of this project are planned under the STF grant. Eventually,
 with more time and funding, we will implement the initial-setup too.
+
+# Journal
+
+`meson install` adds a drop-in that keeps systemd-sysinstall's repeated
+"Installing partitions" progress line out of the journal, for these units:
+
+- `systemd-sysinstall@.service`
+- `bluefin-sysinstall@.service` (Bluefin LTS)
+- `utah-sysinstall@.service` (Utah)
+
+A distribution that serves the installer socket from a differently named unit
+needs its own copy of the drop-in. The drop-in needs systemd 253 or later, and
+only takes effect when it is installed in the system unit path (for example with
+`--prefix=/usr`). `meson test` checks it.
 
 # Translations
 
