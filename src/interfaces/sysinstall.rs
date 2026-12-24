@@ -77,7 +77,7 @@ static KERNEL_IAMGE_PATH: LazyLock<Option<String>> = LazyLock::new(|| {
 
 impl Disk {
     /// `free` is the largest free region of the device, if known, and `install_size` is the
-    /// least space an installation needs.
+    /// least free space an installation next to existing partitions needs.
     pub fn from_candidate_device(
         device: CandidateDevice,
         free: Option<u64>,

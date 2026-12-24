@@ -16,10 +16,18 @@ const SECTOR_SIZE: u64 = 512;
 /// The first MiB of a disk is reserved for the partition table.
 const FIRST_USABLE_SECTOR: u64 = 1024 * 1024 / SECTOR_SIZE;
 
+/// The partition type of an EFI system partition, which definitions can also name "esp".
+const ESP_TYPE_UUID: &str = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b";
+
 /// The size systemd-repart gives a partition at least, if its definition has no `SizeMinBytes=`.
 const DEFAULT_MIN_SIZE: u64 = 10 * 1024 * 1024;
 
-/// The least space the partitions in `definitions` take up on an empty disk.
+/// The least free space an installation next to existing partitions needs.
+///
+/// Only the partitions from `definitions` that have to be created for sure count, which are
+/// those with `CopyBlocks=`, as nothing is copied into an existing partition. Without it an
+/// existing partition of the same type can be used, and an existing ESP is used in any case.
+/// Whether there is room for those is left to systemd-repart.
 ///
 /// This is a lower bound, e.g. it doesn't know the size of partitions with `CopyBlocks=auto`.
 /// `block` is the directory with the block devices in sysfs.
@@ -33,7 +41,7 @@ pub fn install_size(definitions: &Path, block: &Path) -> u64 {
         .map(|entry| entry.path())
         .filter(|path| path.extension() == Some(OsStr::new("conf")))
         .filter_map(|path| fs::read_to_string(path).ok())
-        .map(|definition| partition_size(&definition, block))
+        .filter_map(|definition| new_partition_size(&definition, block))
         .fold(0, u64::saturating_add)
 }
 
@@ -69,8 +77,9 @@ fn read_number(path: &Path) -> Option<u64> {
     fs::read_to_string(path).ok()?.trim().parse().ok()
 }
 
-/// The least size of the partition described by a systemd-repart definition.
-fn partition_size(definition: &str, block: &Path) -> u64 {
+/// The least size of the partition described by a systemd-repart definition, if it has to be
+/// created in the free space.
+fn new_partition_size(definition: &str, block: &Path) -> Option<u64> {
     let value = |key| {
         definition
             .lines()
@@ -80,10 +89,22 @@ fn partition_size(definition: &str, block: &Path) -> u64 {
             .next_back()
     };
 
-    let min_size = value("SizeMinBytes").and_then(parse_size).unwrap_or(DEFAULT_MIN_SIZE);
-    let copy_size = value("CopyBlocks").and_then(|source| source_size(Path::new(source), block));
+    let source = value("CopyBlocks").filter(|source| !source.is_empty())?;
+    let is_esp = value("Type").is_some_and(|kind| {
+        kind.eq_ignore_ascii_case("esp") || kind.eq_ignore_ascii_case(ESP_TYPE_UUID)
+    });
+    // systemd-repart drops partitions with a positive priority if they don't fit
+    let is_optional = value("Priority")
+        .and_then(|priority| priority.parse::<i32>().ok())
+        .is_some_and(|priority| priority > 0);
+    if is_esp || is_optional {
+        return None;
+    }
 
-    min_size.max(copy_size.unwrap_or(0))
+    let min_size = value("SizeMinBytes").and_then(parse_size).unwrap_or(DEFAULT_MIN_SIZE);
+    let copy_size = source_size(Path::new(source), block);
+
+    Some(min_size.max(copy_size.unwrap_or(0)))
 }
 
 /// The size of the file or block device that `CopyBlocks=` names.
@@ -190,20 +211,64 @@ mod tests {
     }
 
     #[test]
-    fn install_size_sums_up_the_definitions() {
+    fn install_size_sums_up_the_copied_partitions() {
         let dir = TestDir::new("sum");
-        dir.write(
-            "10-esp.conf",
-            "[Partition]\n  Type=esp\n  SizeMinBytes=500M\n  SizeMaxBytes=1G",
-        );
         dir.write(
             "20-usr.conf",
             "# SizeMinBytes=9G\n[Partition]\nSizeMinBytes=4G\nCopyBlocks=auto\n",
         );
         // systemd-repart makes partitions at least 10M large by default
-        dir.write("50-root.conf", "[Partition]\nType=root\n");
-        dir.write("README", "[Partition]\nSizeMinBytes=1T\n");
-        assert_eq!(install_size(&dir.0, &dir.0), 4 * GIB + 510 * MIB);
+        dir.write("21-boot.conf", "[Partition]\nCopyBlocks=auto\n");
+        dir.write("README", "[Partition]\nSizeMinBytes=1T\nCopyBlocks=auto\n");
+        assert_eq!(install_size(&dir.0, &dir.0), 4 * GIB + 10 * MIB);
+    }
+
+    #[test]
+    fn install_size_leaves_out_partitions_that_can_be_reused_or_dropped() {
+        let dir = TestDir::new("reused");
+        dir.write(
+            "20-usr.conf",
+            "[Partition]\nSizeMinBytes=4G\nCopyBlocks=auto\n",
+        );
+        // An existing ESP is used, even if the definition has something to copy into a new one
+        dir.write(
+            "10-esp.conf",
+            "[Partition]\n  Type=esp\n  SizeMinBytes=500M\n  CopyBlocks=auto",
+        );
+        dir.write(
+            "11-esp.conf",
+            "[Partition]\nType=C12A7328-F81F-11D2-BA4B-00A0C93EC93B\nSizeMinBytes=500M\nCopyBlocks=auto\n",
+        );
+        // An existing partition of the same type is kept as it is, e.g. of another Linux
+        dir.write("50-root.conf", "[Partition]\nType=root\nSizeMinBytes=4G\n");
+        dir.write(
+            "51-home.conf",
+            "[Partition]\nType=home\nSizeMinBytes=4G\nCopyBlocks=\n",
+        );
+        // systemd-repart drops these if there is no space for them
+        dir.write(
+            "60-extra.conf",
+            "[Partition]\nPriority=1\nSizeMinBytes=4G\nCopyBlocks=auto\n",
+        );
+        assert_eq!(install_size(&dir.0, &dir.0), 4 * GIB);
+    }
+
+    #[test]
+    fn install_size_of_the_shipped_definitions_fits_next_to_an_existing_esp() {
+        let definitions = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/definitions");
+        let dir = TestDir::new("shipped");
+        // A 500M ESP, followed by 9G of free space
+        dir.disk(
+            "vda",
+            (501 * MIB + 9 * GIB) / 512,
+            &[(2048, 500 * MIB / 512)],
+        );
+
+        let free = largest_free_region("vda", &dir.0).unwrap();
+        let needed = install_size(&definitions, &dir.0);
+        assert!(needed <= free, "{needed} > {free}");
+        // A disk without room for the new system is still caught
+        assert!(needed > 4 * GIB);
     }
 
     #[test]
