@@ -12,23 +12,36 @@
 //
 // The marker file alone grants nothing, and neither does the account name
 // alone. Every other user gets the default policy of the action.
+//
+// Opening block devices through UDisks, which is used to wipe the encrypted
+// volumes a failed installation leaves behind, gives access to whole disks. It
+// is granted to the same sessions, but only while /run/gnomeos/is-live exists,
+// also for the gnome-initial-setup group.
 
 polkit.addRule(function(action, subject) {
     // The account that the live image logs in to. This has to match the image.
     var LIVE_USER = "liveuser";
 
-    if (action.id != "io.systemd.sysinstall.Run" &&
+    var opens_device =
+        action.id == "org.freedesktop.udisks2.open-device" ||
+        action.id == "org.freedesktop.udisks2.open-device-system";
+
+    if (!opens_device &&
+        action.id != "io.systemd.sysinstall.Run" &&
         action.id != "io.systemd.sysinstall.ListCandidateDevices" &&
-        action.id != "io.systemd.cryptenroll.enroll")
+        action.id != "io.systemd.cryptenroll.enroll" &&
+        action.id != "io.systemd.cryptenroll.list-slots")
         return undefined;
 
     if (!subject.active || !subject.local)
         return undefined;
 
-    if (subject.isInGroup("gnome-initial-setup"))
+    var is_setup = subject.isInGroup("gnome-initial-setup");
+
+    if (is_setup && !opens_device)
         return polkit.Result.YES;
 
-    if (subject.user != LIVE_USER)
+    if (!is_setup && subject.user != LIVE_USER)
         return undefined;
 
     try {

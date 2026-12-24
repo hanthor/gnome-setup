@@ -7,6 +7,8 @@ use glib::subclass::prelude::*;
 use std::cell::{Cell, OnceCell};
 use std::marker::PhantomData;
 
+use crate::interfaces::InstallError;
+
 #[derive(Debug, Default, Copy, Clone, PartialEq, Eq, glib::Enum)]
 #[enum_type(name = "SetupDiskStatus")]
 pub enum DiskStatus {
@@ -183,11 +185,8 @@ glib::wrapper! {
 }
 
 impl Disk {
-    pub async fn install(&self, erase: bool) -> anyhow::Result<()> {
-        let sysinstall = crate::interfaces::SysInstall::new();
-        sysinstall.install(self, erase).await?;
-
-        Ok(())
+    pub async fn install(&self, erase: bool) -> Result<(), InstallError> {
+        crate::interfaces::SysInstall::new().install(self, erase).await
     }
 }
 

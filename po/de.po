@@ -374,6 +374,34 @@ msgstr "Bootloader wird installiert"
 msgid "Finished"
 msgstr "Abgeschlossen"
 
+#: src/page/installer/install/install_page.blp
+msgid "_Close"
+msgstr "S_chließen"
+
+#: src/page/installer/install/install_page.blp
+msgid "_Retry"
+msgstr "_Erneut versuchen"
+
+#. TRANSLATORS: {step} is the step of the installation that failed, e.g. "Wiping disk"
+#: src/page/installer/install/mod.rs
+#, rust-format
+msgid "Failed step: {step}"
+msgstr "Fehlgeschlagener Schritt: {step}"
+
+#: src/page/installer/install/mod.rs
+msgid "<b>The encrypted disk may still unlock with an empty passphrase.</b> Erase it before you use it."
+msgstr "<b>Der verschlüsselte Datenträger lässt sich möglicherweise noch mit einer leeren Passphrase entsperren.</b> Löschen Sie ihn, bevor Sie ihn verwenden."
+
+#: src/page/installer/install/mod.rs
+msgid "The disk contains an incomplete installation. To try again, go back and choose how to use the disk."
+msgstr "Der Datenträger enthält eine unvollständige Installation. Um es erneut zu versuchen, gehen Sie zurück und wählen Sie, wie der Datenträger verwendet werden soll."
+
+#. TRANSLATORS: {command} is a command to run in a terminal
+#: src/page/installer/install/mod.rs
+#, rust-format
+msgid "The full log is available with {command}"
+msgstr "Das vollständige Protokoll ist mit {command} verfügbar"
+
 #: src/page/keyboard/page.blp:6
 msgid "Keyboard Layout"
 msgstr "Tastaturbelegung"
@@ -566,7 +594,6 @@ msgstr ""
 "wird. Nach der Installation wird ein Wiederherstellungsschlüssel angezeigt, "
 "den Sie speichern müssen."
 
-# Used on the bluefin branch only
 #: src/page/installer/install/mod.rs
 msgid "Installation Failed"
 msgstr "Installation fehlgeschlagen"
@@ -613,7 +640,12 @@ msgstr "Passphrase"
 msgid "Confirm Passphrase"
 msgstr "Passphrase bestätigen"
 
-# Used on the bluefin branch only
+#: src/page/recovery_key/mod.rs
+msgid "The encrypted disk may still unlock with an empty passphrase."
+msgstr ""
+"Der verschlüsselte Datenträger lässt sich möglicherweise noch mit einer "
+"leeren Passphrase entsperren."
+
 #: src/page/recovery_key/mod.rs
 msgid "Could not generate a recovery key. Setup cannot continue."
 msgstr ""
@@ -668,7 +700,6 @@ msgstr ""
 "Der Wiederherstellungsschlüssel konnte nicht in dieser Datei gespeichert "
 "werden."
 
-# Used on the bluefin branch only
 #: src/page/recovery_key/mod.rs
 msgid ""
 "The recovery key could not be set up. Keep your backup and do not restart "

@@ -9,6 +9,8 @@ use serde::{Deserialize, Serialize};
 use zlink::futures_util::Stream;
 use zlink::{proxy, ReplyError};
 
+use crate::interfaces::MethodError;
+
 /// Proxy trait for calling methods on the interface.
 #[allow(clippy::too_many_arguments)]
 #[proxy("io.systemd.SysInstall")]
@@ -25,7 +27,7 @@ pub trait SysInstall {
         #[zlink(rename = "copyLocale")] copy_locale: Option<bool>,
         #[zlink(rename = "copyKeymap")] copy_keymap: Option<bool>,
         #[zlink(rename = "copyTimezone")] copy_timezone: Option<bool>,
-    ) -> zlink::Result<impl Stream<Item = zlink::Result<Result<RunOutput, SysInstallError>>>>;
+    ) -> zlink::Result<impl Stream<Item = zlink::Result<Result<RunOutput, MethodError>>>>;
 
     /// Return a list of candidate block devices, i.e. that support partition scanning and other requirements for successful operation.
     #[zlink(more)]
@@ -75,6 +77,9 @@ pub enum ProgressPhase {
     InstallKernel,
     InstallBootloader,
     UnmountPartitions,
+    /// A phase added after this code was written
+    #[serde(other)]
+    Unknown,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]

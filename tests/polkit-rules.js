@@ -17,6 +17,12 @@ const ACTIONS = [
     'io.systemd.sysinstall.Run',
     'io.systemd.sysinstall.ListCandidateDevices',
     'io.systemd.cryptenroll.enroll',
+    'io.systemd.cryptenroll.list-slots',
+];
+// These give access to whole disks, so they need a live system for everyone
+const UDISKS_ACTIONS = [
+    'org.freedesktop.udisks2.open-device',
+    'org.freedesktop.udisks2.open-device-system',
 ];
 
 const rulesFile = process.argv[2] ||
@@ -56,6 +62,18 @@ const cases = [
     ['setup group, remote', { ...setup, local: false }, undefined],
 ];
 
+const udisksCases = [
+    ['live user, marker', live, 'yes'],
+    ['setup group, marker', { ...setup, marker: true }, 'yes'],
+    ['setup group, no marker', setup, undefined],
+    ['live user, no marker', { ...live, marker: false }, undefined],
+    ['other user, marker', { ...live, user: 'alice' }, undefined],
+    ['live user, inactive', { ...live, active: false }, undefined],
+    ['live user, remote', { ...live, local: false }, undefined],
+    ['setup group, inactive', { ...setup, marker: true, active: false }, undefined],
+    ['setup group, remote', { ...setup, marker: true, local: false }, undefined],
+];
+
 let failed = 0;
 function expect(name, action, subject, expected) {
     const result = check(action, subject);
@@ -68,6 +86,10 @@ function expect(name, action, subject, expected) {
 
 for (const [name, subject, expected] of cases) {
     for (const action of ACTIONS)
+        expect(name, action, subject, expected);
+}
+for (const [name, subject, expected] of udisksCases) {
+    for (const action of UDISKS_ACTIONS)
         expect(name, action, subject, expected);
 }
 expect('live user, unrelated action', 'org.example.other', live, undefined);
