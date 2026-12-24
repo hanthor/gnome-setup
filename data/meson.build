@@ -65,10 +65,21 @@ configure_file(
     install_dir: systemd_userunitdir / 'gnome-session@gnome-initial-setup.target.d',
 )
 
-install_data('systemd-sysinstall-log-filter.conf',
-       rename: '10-gnome-setup-log-filter.conf',
-  install_dir: systemd_systemunitdir / 'systemd-sysinstall@.service.d',
-)
+# systemd-sysinstall's own unit, and the ones Bluefin LTS and Utah serve the
+# installer socket from. systemd only reads a drop-in for the unit it names.
+# Each unit gets its own copy in the build directory, because Meson's list of
+# installed files, which the test reads, has one destination per source.
+foreach unit : ['systemd-sysinstall', 'bluefin-sysinstall', 'utah-sysinstall']
+  log_filter = configure_file(
+            input: 'systemd-sysinstall-log-filter.conf',
+           output: unit + '-log-filter.conf',
+    configuration: {},
+  )
+  install_data(log_filter,
+         rename: '10-gnome-setup-log-filter.conf',
+    install_dir: systemd_systemunitdir / unit + '@.service.d',
+  )
+endforeach
 
 test('Validate systemd-sysinstall log filter',
      find_program('../tests/sysinstall-log-filter.sh'),

@@ -1,6 +1,6 @@
 #!/bin/sh
-# Check that the systemd-sysinstall@.service drop-in is installed in the right
-# place and drops only the per-update progress line.
+# Check that the log filter drop-in is installed for every unit that serves the
+# installer socket and drops only the per-update progress line.
 #
 # Usage: sysinstall-log-filter.sh DROP_IN MESON_BUILD_ROOT
 set -eu
@@ -10,8 +10,13 @@ fail() {
     exit 1
 }
 
-grep -q '/systemd-sysinstall@\.service\.d/10-gnome-setup-log-filter\.conf"' \
-    "$2/meson-info/intro-installed.json" || fail "drop-in is not installed"
+# systemd-sysinstall's own unit, and the ones Bluefin LTS and Utah serve the
+# socket from.
+for unit in systemd-sysinstall bluefin-sysinstall utah-sysinstall; do
+    grep -qF "/$unit@.service.d/10-gnome-setup-log-filter.conf\"" \
+        "$2/meson-info/intro-installed.json" ||
+        fail "drop-in is not installed for $unit@.service"
+done
 
 grep -qx '\[Service\]' "$1" || fail "no [Service] section"
 
