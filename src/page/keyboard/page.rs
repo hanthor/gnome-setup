@@ -5,6 +5,7 @@ use adw::prelude::*;
 use adw::subclass::prelude::*;
 use glib::collections::strv::StrV;
 
+use crate::interfaces::input_sources::set_session_keyboard;
 use crate::interfaces::LocaledProxy;
 use crate::models::keyboard::Keyboard;
 
@@ -107,6 +108,8 @@ mod imp {
                 self.obj().go_next();
                 return;
             };
+
+            set_session_keyboard(&keyboard.id());
 
             glib::spawn_future_local(async move {
                 let localed = match LocaledProxy::new(crate::system_bus()).await {
