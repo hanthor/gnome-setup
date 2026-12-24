@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 
 mod free_space;
+mod progress;
 mod systemd_sysinstall;
 mod systemd_sysinstall_demo;
 
@@ -12,6 +13,7 @@ use std::sync::{LazyLock, Mutex, OnceLock};
 
 use anyhow::anyhow;
 
+use progress::OverallProgress;
 use systemd_sysinstall_demo::SysInstallDemo;
 
 use crate::config::REPART_DEFINITIONS_DIR;
@@ -309,6 +311,9 @@ impl SysInstall {
     }
 
     pub async fn install(&self, disk: &Disk, erase: bool) -> anyhow::Result<()> {
+        // A retry starts over
+        disk.set_install_progress(0);
+
         let mut demo_server = if crate::is_demo() {
             Some(SysInstallDemo::run().await)
         } else {
@@ -325,6 +330,7 @@ impl SysInstall {
         let encrypt = ENCRYPT_DISK.load(Ordering::Relaxed);
         let definitions = [definitions_dir(encrypt, unencrypted_definitions())];
         log::info!("Installing to {node} with the definitions in {}", definitions[0]);
+        let mut overall = OverallProgress::new(Path::new(definitions[0]));
 
         let mut stream = connection
             .run_with_progress(
@@ -345,8 +351,9 @@ impl SysInstall {
                     let phase: InstallPhase = progress.phase.into();
                     disk.set_install_phase(phase);
                     // Only update the progress if sysinstall reported progress
-                    if let Some(progress) = progress.progress {
-                        disk.set_install_progress(progress);
+                    if let Some(percent) = progress.progress {
+                        let percent = overall.update(progress.object.as_deref(), percent);
+                        disk.set_install_progress(percent);
                     }
                 }
                 Ok(Err(error)) => {

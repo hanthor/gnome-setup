@@ -76,6 +76,13 @@ So far, this has been developed as a prototype under the STF grant. Only the
 installer portions of this project are planned under the STF grant. Eventually,
 with more time and funding, we will implement the initial-setup too.
 
+# Journal
+
+`meson install` adds a drop-in for `systemd-sysinstall@.service` that keeps its
+repeated "Installing partitions" progress line out of the journal. The drop-in
+needs systemd 253 or later, and only takes effect when it is installed in the
+system unit path (for example with `--prefix=/usr`). `meson test` checks it.
+
 # Translations
 
 `cargo test --test translations` checks that `po/POTFILES` lists every source
